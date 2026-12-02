@@ -97,7 +97,7 @@ class KdPaletteSpec(
     /** Width of every card and field outline (kdOutlineWidth, WS4): 2 dp only in High Contrast. */
     val outlineWidth: Dp = 1.dp,
     /** The app-wide focus ring (LocalRippleThemeConfiguration). */
-    val focusRing: RippleThemeConfiguration = RippleDefaults.InsetFocusRingRippleThemeConfiguration,
+    val focusRing: RippleThemeConfiguration = RippleDefaults.InsetFocusRingThemeConfiguration,
 ) {
     init {
         require(dark.isDark && !light.isDark) { "dark/light variants swapped" }

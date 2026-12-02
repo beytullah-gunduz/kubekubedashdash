@@ -95,7 +95,7 @@ class HighContrastTraitsTest {
 
     @Test
     fun `every other palette keeps the stock focus ring`() {
-        val stock = RippleDefaults.InsetFocusRingRippleThemeConfiguration.focus
+        val stock = RippleDefaults.InsetFocusRingThemeConfiguration.focus
         listOf(DefaultPalette, RetroPalette, MonochromePalette).forEach { spec ->
             assertEquals(stock, spec.focusRing.focus)
         }
