@@ -329,11 +329,27 @@ Also part of the interface: bundled **Inter**, **JetBrains Mono**, **Sixtyfour**
 
 ## MCP server
 
-The app embeds an opt-in [Model Context Protocol](https://modelcontextprotocol.io) server so AI assistants and other MCP clients can query your clusters **read-only** over Server-Sent Events (Ktor, default port 3001). Enable it under Settings → Integrations.
+The app embeds an opt-in [Model Context Protocol](https://modelcontextprotocol.io) server so AI assistants and other MCP clients can query your clusters **read-only** over Streamable HTTP at `http://127.0.0.1:3001/mcp` (Ktor; 3001 is the default port; up to v1.38.0, SSE at `/`). Enable it under Settings → Integrations.
 
 - **Resources** — `cluster/overview` and `resource-usage` summaries
 - **Tools** — `list_clusters`, `list_resources`, `get_resource_yaml`, and `get_pod_logs`; each can target a specific kube-context when multiple clusters are open
 - **Hardening** — binds to localhost by default; optional bearer-token auth (a fresh token each start, compared in constant time); authentication is forced on whenever you bind to the LAN; Origin/Host checks guard against CSRF; and a kind allowlist keeps Secret, ConfigMap, and Node contents out of `get_resource_yaml`
+
+Client configuration for Claude Code (other clients: configure a Streamable HTTP server with this URL and header in that client's own format):
+
+```json
+{
+  "mcpServers": {
+    "kubekubedashdash": {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp",
+      "headers": { "Authorization": "Bearer <token from Settings>" }
+    }
+  }
+}
+```
+
+Leave out `headers` if you turned authentication off. Versions up to v1.38.0 served the older SSE transport at `http://127.0.0.1:3001/` instead; later versions dropped it, so a client still configured with `"type": "sse"` must switch to the block above. A client that comes back after 12 hours without a request finds its session gone and must reconnect.
 
 ## Keyboard shortcuts
 

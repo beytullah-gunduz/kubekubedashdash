@@ -426,13 +426,13 @@
                 <figure class="code-card">
                     <figcaption class="code-card-bar">
                         <span class="code-card-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                        <span>MCP client config · SSE</span>
+                        <span>MCP client config · Streamable HTTP (after v1.38.0)</span>
                     </figcaption>
                     <pre tabindex="0"><code>{
   <span class="k">"mcpServers"</span>: {
     <span class="k">"kubekubedashdash"</span>: {
-      <span class="k">"type"</span>: <span class="s">"sse"</span>,
-      <span class="k">"url"</span>: <span class="s">"http://127.0.0.1:3001/"</span>,
+      <span class="k">"type"</span>: <span class="s">"http"</span>,
+      <span class="k">"url"</span>: <span class="s">"http://127.0.0.1:3001/mcp"</span>,
       <span class="k">"headers"</span>: {
         <span class="k">"Authorization"</span>:
           <span class="s">"Bearer &lt;token from Settings&gt;"</span>

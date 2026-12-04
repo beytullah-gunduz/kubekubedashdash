@@ -22,11 +22,9 @@ import com.kubekubedashdash.yamledit.MaskTokenGuard;
 import com.kubekubedashdash.yamledit.YamlParse;
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.client.utils.Serialization;
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.ServerSocket;
@@ -38,8 +36,6 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import javax.swing.text.Segment;
 import org.fife.ui.rsyntaxtextarea.Token;
@@ -53,7 +49,7 @@ import org.slf4j.LoggerFactory;
  * while every unit test (which runs unshrunk) stays green: logging configuration loaded
  * by class name, reflective JSONPath and enum lookups, the YAML editor's dump/parse
  * engine and its RSyntaxTextArea highlighter, the demo cluster's mock server
- * (signed BouncyCastle jars) with its fake Prometheus, and the MCP server's Ktor/SSE stack (where a dropped
+ * (signed BouncyCastle jars) with its fake Prometheus, and the MCP server's Ktor/Streamable HTTP stack (where a dropped
  * direct interface made the first coroutine Job fail verification).
  *
  * <p>Prints PASS/FAIL per check and exits with the number of failures. Never prints log
@@ -216,7 +212,7 @@ public final class ReleaseCanary {
             GmpMetricsSource.Companion.forTarget(new GmpTarget("example-project", "us-central1", "example-cluster"));
         });
 
-        check("mcp-sse-session", ReleaseCanary::mcpSession);
+        check("mcp-http-session", ReleaseCanary::mcpSession);
 
         check("logback-file-and-fold", () -> {
             String home = System.getProperty("user.home");
@@ -294,6 +290,13 @@ public final class ReleaseCanary {
         watchdog.start();
     }
 
+    /** One HTTP exchange's outcome; [sessionId] is the {@code Mcp-Session-Id} response header. */
+    private record Reply(int status, String sessionId, String body) {}
+
+    private static final String MCP_INIT = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{"
+        + "\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},"
+        + "\"clientInfo\":{\"name\":\"release-canary\",\"version\":\"0\"}}}";
+
     private static void mcpSession() throws Exception {
         int port;
         try (ServerSocket socket = new ServerSocket(0)) {
@@ -302,90 +305,108 @@ public final class ReleaseCanary {
         McpServerManager manager = McpServerManager.INSTANCE;
         // Fresh preferences: localhost-only with a generated bearer token.
         manager.start(port);
-        HttpURLConnection sse = null;
         try {
             require(manager.isRunning(), "the MCP server did not start");
             String token = manager.getBearerToken();
             require(token != null, "the MCP server generated no bearer token");
-            URI base = URI.create("http://127.0.0.1:" + port + "/");
+            URI endpoint = URI.create("http://127.0.0.1:" + port + "/mcp");
 
             // HttpURLConnection, not java.net.http: the canary must need no module the
             // app's jlink runtime could legitimately drop.
-            HttpURLConnection anonymous = open(base, null);
-            anonymous.setRequestProperty("Accept", "text/event-stream");
-            int anonymousStatus = anonymous.getResponseCode();
-            anonymous.disconnect();
-            require(anonymousStatus == 401, "a request without the token got " + anonymousStatus);
+            Reply anonymous = exchange("POST", endpoint, null, null, MCP_INIT);
+            require(anonymous.status() == 401, "a request without the token got " + anonymous.status());
 
-            sse = open(base, token);
-            sse.setRequestProperty("Accept", "text/event-stream");
-            sse.setReadTimeout(0);
-            require(sse.getResponseCode() == 200, "the SSE stream answered " + sse.getResponseCode());
-            BufferedReader stream = new BufferedReader(new InputStreamReader(sse.getInputStream(), StandardCharsets.UTF_8));
-            BlockingQueue<String> lines = new LinkedBlockingQueue<>();
-            Thread reader = new Thread(() -> {
-                try {
-                    for (String line = stream.readLine(); line != null; line = stream.readLine()) lines.add(line);
-                } catch (IOException ignored) {
-                    // The stream ends when the server stops.
-                }
-            }, "canary-sse");
-            reader.setDaemon(true);
-            reader.start();
+            Reply init = exchange("POST", endpoint, token, null, MCP_INIT);
+            require(init.status() == 200, "initialize answered " + init.status());
+            String session = init.sessionId();
+            require(session != null, "initialize answered without an Mcp-Session-Id header");
+            require(init.body().contains("serverInfo"), "the initialize result has no serverInfo");
 
-            String endpoint = awaitData(lines, "sessionId=").substring("data:".length()).trim();
-            URI messages = base.resolve(endpoint);
-            post(messages, token, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{"
-                + "\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},"
-                + "\"clientInfo\":{\"name\":\"release-canary\",\"version\":\"0\"}}}");
-            require(awaitData(lines, "\"id\":1").contains("serverInfo"), "the initialize result has no serverInfo");
-            post(messages, token, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
-            post(messages, token, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}");
-            String tools = awaitData(lines, "\"id\":2");
+            Reply initialized = exchange("POST", endpoint, token, session, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+            require(initialized.status() == 202, "notifications/initialized answered " + initialized.status());
+
+            Reply list = exchange("POST", endpoint, token, session, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}");
+            require(list.status() == 200, "tools/list answered " + list.status());
             for (String tool : new String[] {"get_resource_yaml", "get_pod_logs", "list_resources", "list_clusters"}) {
-                require(tools.contains("\"" + tool + "\""), "tools/list lacks " + tool);
+                require(list.body().contains("\"" + tool + "\""), "tools/list lacks " + tool);
             }
-            post(messages, token, "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{"
+
+            Reply call = exchange("POST", endpoint, token, session, "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{"
                 + "\"name\":\"list_clusters\",\"arguments\":{}}}");
-            String clusters = awaitData(lines, "\"id\":3");
+            require(call.status() == 200, "tools/call answered " + call.status());
             // The tool's JSON payload travels as an escaped string inside the JSON-RPC result.
-            require(clusters.contains("\\\"clusters\\\":[") && !clusters.contains("\"isError\":true"),
+            require(call.body().contains("\\\"clusters\\\":[") && !call.body().contains("\"isError\":true"),
                 "list_clusters returned no cluster list");
+
+            // The optional server-to-client stream (Ktor's SSE plugin, kept by ProGuard rules):
+            // only the status line and headers are read, then the connection is dropped.
+            String streamType = openStream(endpoint, token, session);
+            require(streamType != null && streamType.startsWith("text/event-stream"),
+                "GET /mcp opened no event stream (Content-Type " + streamType + ")");
+
+            // The old SSE entry point answers with where the server went.
+            Reply old = exchange("GET", URI.create("http://127.0.0.1:" + port + "/"), token, null, null);
+            require(old.status() == 410, "GET / answered " + old.status() + " instead of 410");
+
+            Reply end = exchange("DELETE", endpoint, token, session, null);
+            require(end.status() / 100 == 2, "DELETE answered " + end.status());
+
+            // A second session, left open: stop() has to close a live session on the shrunk jars.
+            Reply second = exchange("POST", endpoint, token, null, MCP_INIT);
+            require(second.status() == 200 && second.sessionId() != null, "the second initialize answered " + second.status());
         } finally {
             manager.stop();
-            if (sse != null) sse.disconnect();
         }
         require(!manager.isRunning(), "the MCP server is still running after stop()");
     }
 
-    private static HttpURLConnection open(URI uri, String token) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
-        connection.setConnectTimeout(5_000);
+    /** Opens {@code GET /mcp}'s event stream and returns its Content-Type once the headers arrive. */
+    private static String openStream(URI endpoint, String token, String sessionId) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) endpoint.toURL().openConnection();
+        connection.setConnectTimeout(10_000);
         connection.setReadTimeout(10_000);
+        connection.setRequestProperty("Authorization", "Bearer " + token);
+        connection.setRequestProperty("Accept", "text/event-stream");
+        connection.setRequestProperty("Mcp-Session-Id", sessionId);
+        connection.setRequestProperty("MCP-Protocol-Version", "2025-06-18");
+        try {
+            int status = connection.getResponseCode();
+            require(status == 200, "GET /mcp answered " + status);
+            return connection.getContentType();
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private static Reply exchange(String method, URI uri, String token, String sessionId, String body) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
+        connection.setConnectTimeout(10_000);
+        connection.setReadTimeout(10_000);
+        connection.setRequestMethod(method);
         if (token != null) connection.setRequestProperty("Authorization", "Bearer " + token);
-        return connection;
-    }
-
-    /** The first SSE {@code data:} line containing [marker]; each line may take up to 10 s. */
-    private static String awaitData(BlockingQueue<String> lines, String marker) throws InterruptedException {
-        for (String line = lines.poll(10, TimeUnit.SECONDS); line != null; line = lines.poll(10, TimeUnit.SECONDS)) {
-            if (line.startsWith("data:") && line.contains(marker)) return line;
+        if (body != null) {
+            connection.setRequestProperty("Content-Type", "application/json");
+            connection.setRequestProperty("Accept", "application/json, text/event-stream");
         }
-        throw new AssertionError("no SSE data line containing " + marker);
-    }
-
-    private static void post(URI uri, String token, String body) throws IOException {
-        HttpURLConnection connection = open(uri, token);
-        connection.setRequestMethod("POST");
-        connection.setRequestProperty("Content-Type", "application/json");
-        connection.setDoOutput(true);
-        try (OutputStream out = connection.getOutputStream()) {
-            out.write(body.getBytes(StandardCharsets.UTF_8));
+        if (sessionId != null) {
+            connection.setRequestProperty("Mcp-Session-Id", sessionId);
+            connection.setRequestProperty("MCP-Protocol-Version", "2025-06-18");
         }
-        int status = connection.getResponseCode();
-        try (InputStream in = status < 400 ? connection.getInputStream() : connection.getErrorStream()) {
-            if (in != null) in.readAllBytes();
+        if (body != null) {
+            connection.setDoOutput(true);
+            try (OutputStream out = connection.getOutputStream()) {
+                out.write(body.getBytes(StandardCharsets.UTF_8));
+            }
         }
-        require(status / 100 == 2, "POST answered " + status);
+        try {
+            int status = connection.getResponseCode();
+            String text = "";
+            try (InputStream in = status < 400 ? connection.getInputStream() : connection.getErrorStream()) {
+                if (in != null) text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
+            return new Reply(status, connection.getHeaderField("Mcp-Session-Id"), text);
+        } finally {
+            connection.disconnect();
+        }
     }
 }

@@ -4,15 +4,18 @@ import com.kubekubedashdash.data.repository.PreferenceRepository
 import com.kubekubedashdash.util.describeFailureShape
 import com.kubekubedashdash.util.isInterruption
 import io.fabric8.kubernetes.client.KubernetesClientException
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
-import io.ktor.server.application.install
+import io.ktor.server.application.call
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
-import io.ktor.server.http.HttpRequestLifecycle
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.get
+import io.ktor.server.routing.routing
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
-import io.modelcontextprotocol.kotlin.sdk.server.mcp
+import io.modelcontextprotocol.kotlin.sdk.server.mcpStreamableHttp
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.ReadResourceResult
@@ -24,7 +27,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -32,6 +37,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.slf4j.LoggerFactory
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 
 object McpServerManager {
 
@@ -94,16 +101,19 @@ object McpServerManager {
     // cost is latency on a burst against a dead cluster, which the cap on
     // fabric8's retry budget (F10) now bounds at about a minute. And
     // runInterruptible rather than withContext, so a cancelled call frees its
-    // worker at once instead of parking for the fabric8 timeout. Three things
-    // cancel one. A client closing its SSE connection ends that SSE call
-    // (mcpModule's cancelCallOnClose), whereupon the SDK closes the transport
-    // and cancels that connection's handlers (McpDisconnectInterruptsToolTest);
-    // a client that vanishes without closing (a sleeping laptop) sends no FIN,
-    // so its calls still run until fabric8 gives up. stop()'s
-    // EmbeddedServer.stop ends every SSE call the same way once its 1 s grace
-    // expires (on an enable/disable toggle or the shutdown hook;
-    // McpStopInterruptsToolTest). And a client's notifications/cancelled
-    // cancels that one call. (The HTTP request itself is not aborted:
+    // worker at once instead of parking for the fabric8 timeout. Four things
+    // cancel one. A client ending its session with `DELETE /mcp` closes the transport,
+    // whereupon the SDK cancels that session's handlers (McpSessionDeleteInterruptsToolTest).
+    // stop() closes the SDK Server after stopping Ktor, which closes every session the same way
+    // (on an enable/disable toggle or the shutdown hook; McpStopInterruptsToolTest). A session idle
+    // for MCP_SESSION_IDLE_TIMEOUT expires and closes likewise. And a client's notifications/cancelled cancels
+    // that one call. A client that only drops the connection of a pending tools/call POST cancels
+    // nothing once it has sent notifications/initialized (before that, the handler runs inside the
+    // POST and is cancelled with it): the POST ends but the handler, which runs in the session's
+    // scope, keeps its worker until fabric8 gives up. The workers are shared by every session, so a
+    // client killed with MCP_WORKERS calls in flight against a dead cluster makes the other clients'
+    // calls queue for up to that bound too: accepted, the cap protects the app, not each client.
+    // (The HTTP request itself is not aborted:
     // fabric8's OperationSupport.waitForResult never cancels the future; the
     // response arrives and is discarded.)
     private val mcpWorkers = Dispatchers.IO.limitedParallelism(MCP_WORKERS, "mcp-workers")
@@ -121,7 +131,7 @@ object McpServerManager {
      * carrying the API's message, logged once at WARN without a trace — a 403
      * is not an app bug. An interrupted fabric8 call is a cancellation, not an
      * error: `blockingCall` interrupts the worker when the request is cancelled
-     * (a dropped SSE connection, stop()'s grace period), fabric8 launders the
+     * (a session closed by DELETE, expiry or stop()), fabric8 launders the
      * InterruptedException into a KubernetesClientException, and
      * runInterruptible passes that through unchanged even though the job is
      * cancelled — so the cancelled job is checked first, then the cause chain.
@@ -146,6 +156,8 @@ object McpServerManager {
     // + its thread pool, or showing a bearerToken that doesn't match the
     // running server.
     @Volatile private var server: EmbeddedServer<*, *>? = null
+
+    @Volatile private var sdkServer: Server? = null
 
     @Volatile private var _bearerToken: String? = null
     val bearerToken: String? get() = _bearerToken
@@ -206,11 +218,13 @@ object McpServerManager {
             }
             ktorServer.start(wait = false)
             server = ktorServer
-            log.info("MCP server started on http://{}:{}/ (SSE)", bindHost, port) // log-safe: bindHost is 127.0.0.1 or 0.0.0.0, never a user host
+            sdkServer = mcpServer
+            log.info("MCP server started on http://{}:{}{} (Streamable HTTP)", bindHost, port, MCP_PATH) // log-safe: bindHost is 127.0.0.1 or 0.0.0.0, never a user host
         } catch (e: Exception) {
             log.error("Failed to start MCP server: {}", describeFailureShape(e))
             log.debug("Failed to start MCP server: {}", e.message, e)
             server = null
+            sdkServer = null
             _bearerToken = null
         }
     }
@@ -220,12 +234,14 @@ object McpServerManager {
         server?.let {
             log.info("Stopping MCP server")
             try {
-                it.stop(gracePeriodMillis = 1000, timeoutMillis = 3000)
+                val running = sdkServer
+                if (running != null) shutdownMcp(it, running) else it.stop(gracePeriodMillis = 1000, timeoutMillis = 3000)
             } catch (e: Exception) {
                 log.warn("Error stopping MCP server: {}", describeFailureShape(e))
                 log.debug("Error stopping MCP server: {}", e.message)
             }
             server = null
+            sdkServer = null
             _bearerToken = null
             _requireAuth = true
             log.info("MCP server stopped")
@@ -527,11 +543,27 @@ object McpServerManager {
     }
 }
 
+/** The MCP endpoint's path: `http://<host>:<port>/mcp`. */
+internal const val MCP_PATH = "/mcp"
+
+/**
+ * How long a session may go without a POST or DELETE before the SDK closes it (its default is
+ * 30 minutes). Long, because an assistant session can sit unused for hours and not every client
+ * re-initializes on a 404; abandoned sessions cost little next to the SDK's 10 000-session cap.
+ */
+internal val MCP_SESSION_IDLE_TIMEOUT = 12.hours
+
+internal const val SSE_REMOVED_MESSAGE = "The SSE transport was removed. Connect over Streamable HTTP at /mcp."
+
 /**
  * The MCP server's Ktor application: the app's own bearer and Host/Origin checks
- * ([installMcpAuth]) in front of the SDK's SSE endpoints (`GET /` opens the stream,
- * `POST /?sessionId=…` carries messages). Extracted from [McpServerManager.start] so
- * tests run exactly the production wiring.
+ * ([installMcpAuth], on every path) in front of the SDK's Streamable HTTP endpoint at
+ * [MCP_PATH] (`POST` carries JSON-RPC messages and answers with JSON, `GET` opens the
+ * optional server-to-client SSE stream, `DELETE` ends a session; the session travels in
+ * the `Mcp-Session-Id` header). A session idle for [MCP_SESSION_IDLE_TIMEOUT] (no POST or DELETE; an open
+ * GET stream does not count) is closed and its id then answers 404; the client must
+ * initialize again. Extracted from [McpServerManager.start] so tests run exactly the
+ * production wiring.
  */
 internal fun Application.mcpModule(
     localhostOnly: Boolean,
@@ -540,21 +572,46 @@ internal fun Application.mcpModule(
     expectedToken: String?,
     mcpServer: Server,
 ) {
-    // A client that drops its SSE connection must end that SSE call: the SDK
-    // closes the transport and cancels the connection's tool handlers (which
-    // interrupts their blockingCall workers) only when the call completes, and
-    // Ktor keeps processing a call after its connection closes unless
-    // cancelCallOnClose is on (McpDisconnectInterruptsToolTest). CIO notices
-    // the close while it waits for the connection's next request, so not after
-    // a request that said `Connection: close`. POSTs are affected too but only
-    // while they last: after initialization a handler runs in the SDK's scope,
-    // not the POST's, so a POST dropped mid-flight cancels no tool call.
-    install(HttpRequestLifecycle) { cancelCallOnClose = true }
     installMcpAuth(localhostOnly, requireAuth, port, expectedToken)
     // The SDK (0.13+) adds its own Host/Origin check that accepts only
     // localhost/127.0.0.1/[::1]. Localhost-only: a second layer under
     // installMcpAuth's stricter 127.0.0.1:<port> check. LAN mode: it would 403
     // every client that connects by IP or hostname, and the forced bearer token
-    // is the defence there, so it is off.
-    mcp(enableDnsRebindingProtection = localhostOnly) { mcpServer }
+    // is the defence there, so it is off. mcpStreamableHttp also installs
+    // HttpRequestLifecycle(cancelCallOnClose) on its route, so a dropped
+    // connection ends its call (a GET stream, or a POST waiting for its answer).
+    mcpStreamableHttp(
+        path = MCP_PATH,
+        enableDnsRebindingProtection = localhostOnly,
+        sessionIdleTimeout = MCP_SESSION_IDLE_TIMEOUT,
+    ) { mcpServer }
+    // Clients still configured for the SSE transport (served at / up to v1.38.0, dropped when
+    // the app moved to Streamable HTTP; the SDK only deprecated it) open GET /.
+    // Tell them where the server went instead of a bare 404 (behind installMcpAuth like every route).
+    routing {
+        get("/") { call.respondText(SSE_REMOVED_MESSAGE, status = HttpStatusCode.Gone) }
+    }
+}
+
+/**
+ * Stops [ktor], then closes [mcpServer]. Closing the Server is what ends tool calls:
+ * under Streamable HTTP no request lives as long as a session, so stopping Ktor cancels
+ * only the POSTs in flight, and a tool handler runs in its session's scope, which the SDK
+ * cancels only when that session's transport closes (McpStopInterruptsToolTest).
+ * The 3 s timeout is a backstop only: session and Server closes run non-cancellable, so it
+ * cannot cut one short. In practice this takes about 1 s per still-open GET stream at most.
+ */
+internal fun shutdownMcp(ktor: EmbeddedServer<*, *>, mcpServer: Server) {
+    try {
+        ktor.stop(gracePeriodMillis = 1000, timeoutMillis = 3000)
+    } finally {
+        runBlocking {
+            withTimeoutOrNull(3.seconds) {
+                // Sessions first, each on its own: Server.close() closes its notification
+                // service before any session, and stops at the first session that throws.
+                mcpServer.sessions.values.forEach { runCatching { it.close() } }
+                mcpServer.close()
+            }
+        }
+    }
 }

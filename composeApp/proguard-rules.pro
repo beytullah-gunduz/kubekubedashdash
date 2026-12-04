@@ -226,7 +226,7 @@
 -dontwarn io.ktor.**
 
 # ---------------------------------------------------------------------------
-# MCP Kotlin SDK — the SDK uses ktor under the hood and registers
+# MCP Kotlin SDK — the SDK uses ktor under the hood (Streamable HTTP since 0.16: ContentNegotiation + SSE plugins) and registers
 # transports reflectively.
 # ---------------------------------------------------------------------------
 -keep class io.modelcontextprotocol.** { *; }

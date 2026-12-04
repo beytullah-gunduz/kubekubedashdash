@@ -1181,7 +1181,7 @@ fun SettingsScreen(
                                     )
                                     Text(
                                         if (mcpEnabled) {
-                                            "Running on http://127.0.0.1:$mcpPort"
+                                            "Running on http://127.0.0.1:$mcpPort/mcp"
                                         } else {
                                             "Disabled"
                                         },
