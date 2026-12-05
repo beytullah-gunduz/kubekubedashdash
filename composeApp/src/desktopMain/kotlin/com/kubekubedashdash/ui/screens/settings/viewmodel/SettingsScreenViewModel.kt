@@ -10,13 +10,12 @@ import com.kubekubedashdash.ThemeStyle
 import com.kubekubedashdash.data.datastore.PreferenceStorageHealth
 import com.kubekubedashdash.data.datastore.PreferenceStorageState
 import com.kubekubedashdash.data.repository.PreferenceRepository
-import com.kubekubedashdash.mcp.McpEndpoint
 import com.kubekubedashdash.mcp.McpServerManager
+import com.kubekubedashdash.mcp.McpStatus
 import com.kubekubedashdash.model.CloseTabFocus
 import com.kubekubedashdash.services.metricshistory.MetricsSourceSetting
 import com.kubekubedashdash.util.DemoClusterSimulator
 import com.kubekubedashdash.util.MockClusterProvider
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,45 +65,20 @@ class SettingsScreenViewModel : ViewModel() {
     /** Settings › Diagnostics › Preferences storage: the store's recorded faults, if any. */
     val preferenceStorage: StateFlow<PreferenceStorageState> = PreferenceStorageHealth.Default.state
 
-    // Runtime-only: McpServerManager regenerates the token on every start and
-    // exposes no flow, so this is genuine VM-owned state — a StateFlow for
-    // consistency with the rest of this VM, not Compose state. Both are read
-    // back from the manager after each start or stop (publishMcpState).
-    private val _mcpBearerToken = MutableStateFlow(McpServerManager.bearerToken)
-    val mcpBearerToken: StateFlow<String?> = _mcpBearerToken.asStateFlow()
+    /**
+     * The running server's state, token included: the manager's own flow, shared by every
+     * tab's view model, so all of them show the server that actually runs.
+     */
+    val mcpStatus: StateFlow<McpStatus> = McpServerManager.status
 
-    /** Where the running server listens; null while it is stopped or failed to start. */
-    private val _mcpEndpoint = MutableStateFlow(McpServerManager.endpoint)
-    val mcpEndpoint: StateFlow<McpEndpoint?> = _mcpEndpoint.asStateFlow()
-
-    private fun publishMcpState() {
-        _mcpBearerToken.value = McpServerManager.bearerToken
-        _mcpEndpoint.value = McpServerManager.endpoint
-    }
-
+    // The manager follows these two preferences (McpServerManager.followPreferences), so the
+    // setters only write them; the switch reflects at once, the server follows off this thread.
     fun toggleMcpServer(enabled: Boolean) {
-        // Synchronous: setMcpServerEnabled updates the in-memory flow
-        // instantly (persistence is fire-and-forget), so the switch reflects
-        // immediately; only the blocking server start/stop goes to IO.
         PreferenceRepository.setMcpServerEnabled(enabled)
-        viewModelScope.launch(Dispatchers.IO) {
-            if (enabled) {
-                McpServerManager.start(mcpServerPort.value)
-            } else {
-                McpServerManager.stop()
-            }
-            publishMcpState()
-        }
     }
 
     fun updateMcpServerPort(port: Int) {
         PreferenceRepository.setMcpServerPort(port)
-        viewModelScope.launch(Dispatchers.IO) {
-            if (isMcpServerEnabled.value) {
-                McpServerManager.start(port)
-                publishMcpState()
-            }
-        }
     }
 
     fun updateMcpLocalhostOnly(v: Boolean) {
@@ -226,17 +200,5 @@ class SettingsScreenViewModel : ViewModel() {
 
     fun setMetricsSource(context: String, setting: MetricsSourceSetting) {
         viewModelScope.launch { PreferenceRepository.setMetricsSource(context, setting) }
-    }
-
-    init {
-        // State now lives in PreferenceRepository's flows; init only needs to
-        // honor the persisted "MCP enabled" intent on startup and seed the
-        // runtime bearer token.
-        viewModelScope.launch(Dispatchers.IO) {
-            if (PreferenceRepository.mcpServerEnabled.value) {
-                McpServerManager.startIfNotRunning(PreferenceRepository.mcpServerPort.value)
-            }
-            publishMcpState()
-        }
     }
 }

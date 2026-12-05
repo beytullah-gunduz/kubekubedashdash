@@ -32,8 +32,7 @@ class McpSessionDeleteInterruptsToolTest {
             while (s.mcpServer.sessions.isNotEmpty() && System.nanoTime() < deadline) Thread.sleep(20)
             assertEquals(0, s.mcpServer.sessions.size, "the ended session was never released")
         } finally {
-            s.client.close()
-            s.running.stop()
+            s.close()
         }
     }
 }

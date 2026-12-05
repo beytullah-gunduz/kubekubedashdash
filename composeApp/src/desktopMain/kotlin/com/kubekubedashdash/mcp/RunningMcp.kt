@@ -24,17 +24,18 @@ data class McpEndpoint(val port: Int, val localhostOnly: Boolean) {
         }
 }
 
-/**
- * One started MCP server: the Ktor engine, the SDK [Server] behind it, where it listens
- * and the bearer token it was started with (null when authentication is off). Held as a
- * single value so a reader never sees one half of a start or a stop.
- */
-internal class RunningMcp(
-    val endpoint: McpEndpoint,
-    val bearerToken: String?,
-    private val ktor: EmbeddedServer<*, *>,
-    private val sdk: Server,
-) {
+/** The MCP server's state as the settings show it ([McpServerManager.status]). */
+sealed interface McpStatus {
+    data object Stopped : McpStatus
+
+    data class Running(val endpoint: McpEndpoint, val bearerToken: String?) : McpStatus
+
+    /** The last start on [port] failed, most often because another process holds the port. */
+    data class Failed(val port: Int) : McpStatus
+}
+
+/** One started MCP server: the Ktor engine and the SDK [Server] behind it. Only [McpServerManager] holds one. */
+internal class RunningMcp(private val ktor: EmbeddedServer<*, *>, private val sdk: Server) {
     /**
      * Stops Ktor, then closes the SDK Server. Closing the Server is what ends tool calls:
      * under Streamable HTTP no request lives as long as a session, so stopping Ktor cancels

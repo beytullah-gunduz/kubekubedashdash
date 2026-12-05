@@ -8,8 +8,6 @@ import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.buildJsonObject
-import java.net.InetAddress
-import java.net.ServerSocket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertTrue
@@ -48,14 +46,14 @@ internal class HangingToolServer {
         }
     }
 
-    val port = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
+    val port = freeLoopbackPort()
 
     val ktor = embeddedServer(CIO, host = "127.0.0.1", port = port) {
         mcpModule(localhostOnly = true, requireAuth = false, port = port, expectedToken = null, mcpServer = mcpServer)
     }.start(wait = false)
 
     /** What [McpServerManager] holds for this server; its `stop()` is the production shutdown. */
-    val running = RunningMcp(McpEndpoint(port, localhostOnly = true), bearerToken = null, ktor = ktor, sdk = mcpServer)
+    val running = RunningMcp(ktor, mcpServer)
 
     val client = McpStreamableTestClient(port)
 
@@ -67,4 +65,10 @@ internal class HangingToolServer {
     }
 
     fun wasInterruptedWithin(seconds: Long): Boolean = interrupted.await(seconds, TimeUnit.SECONDS)
+
+    /** The production shutdown, then the client; each runs even if the other throws. */
+    fun close() {
+        runCatching { running.stop() }
+        runCatching { client.close() }
+    }
 }

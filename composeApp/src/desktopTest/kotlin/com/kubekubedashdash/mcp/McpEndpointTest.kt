@@ -21,4 +21,22 @@ class McpEndpointTest {
         assertFalse("127.0.0.1" in endpoint.label, endpoint.label)
         assertTrue("all network interfaces" in endpoint.label && ":4000/mcp" in endpoint.label, endpoint.label)
     }
+
+    @Test
+    fun `the switch pairs the enabled setting with the server's status`() {
+        val endpoint = McpEndpoint(3001, localhostOnly = true)
+        val running = McpStatus.Running(endpoint, bearerToken = null)
+        assertEquals(McpSwitchState.Disabled, mcpSwitchState(enabled = false, status = running))
+        assertEquals(McpSwitchState.Starting, mcpSwitchState(enabled = true, status = McpStatus.Stopped))
+        assertEquals(McpSwitchState.Running(endpoint), mcpSwitchState(enabled = true, status = running))
+        assertEquals(McpSwitchState.Failed(3002), mcpSwitchState(enabled = true, status = McpStatus.Failed(3002)))
+    }
+
+    @Test
+    fun `the switch label names each state`() {
+        assertEquals("Disabled", McpSwitchState.Disabled.label)
+        assertEquals("Starting…", McpSwitchState.Starting.label)
+        assertEquals("Running on http://127.0.0.1:3001/mcp", McpSwitchState.Running(McpEndpoint(3001, localhostOnly = true)).label)
+        assertTrue("port 3002" in McpSwitchState.Failed(3002).label)
+    }
 }

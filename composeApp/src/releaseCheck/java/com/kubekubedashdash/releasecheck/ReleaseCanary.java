@@ -403,6 +403,9 @@ public final class ReleaseCanary {
             connection.setDoOutput(true);
             try (OutputStream out = connection.getOutputStream()) {
                 out.write(body.getBytes(StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                connection.disconnect();
+                throw e;
             }
         }
         return connection;

@@ -23,10 +23,27 @@ import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import io.modelcontextprotocol.kotlin.sdk.types.TextResourceContents
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -34,7 +51,11 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.slf4j.LoggerFactory
+import java.net.BindException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 object McpServerManager {
 
@@ -42,6 +63,9 @@ object McpServerManager {
     private val json = Json { prettyPrint = true }
 
     const val DEFAULT_PORT = 3001
+
+    /** How long the port field must stay unchanged before the server moves to it. */
+    private val PORT_TYPING_PAUSE = 400.milliseconds
 
     /**
      * `get_pod_logs` bounds. Without a cap, `tailLines: 2147483647` reaches
@@ -144,31 +168,72 @@ object McpServerManager {
         toolError(errorText(e))
     }
 
-    // @Volatile + @Synchronized start/stop: these are mutated from start/stop
-    // (invoked on Dispatchers.IO from SettingsScreenViewModel and from the JVM
-    // shutdown hook) and read from other threads via the getters below. Without
-    // this, rapid enable/disable/port-change toggles could interleave two
-    // start()/stop() calls — binding two servers to one port, leaking a server
-    // + its thread pool, or showing a bearerToken that doesn't match the
-    // running server.
-    @Volatile private var running: RunningMcp? = null
+    // start() and stop() are @Synchronized because three callers reach them: the preference
+    // follower below (on [control]), the JVM shutdown hook, and the release canary and tests,
+    // which call them directly. [handle] is only touched under that lock; [status] is what
+    // everyone else reads.
+    private var handle: RunningMcp? = null
 
-    val bearerToken: String? get() = running?.bearerToken
+    private val _status = MutableStateFlow<McpStatus>(McpStatus.Stopped)
 
-    /** Where the running server listens; null when it is stopped or failed to start. */
-    val endpoint: McpEndpoint? get() = running?.endpoint
+    /**
+     * The server's state, the only one callers read. One flow for the whole process, so every
+     * window and tab shows the same thing; written only inside start()/stop().
+     */
+    val status: StateFlow<McpStatus> = _status.asStateFlow()
 
-    val isRunning: Boolean get() = running != null
+    val bearerToken: String? get() = (status.value as? McpStatus.Running)?.bearerToken
 
-    @Synchronized
-    fun startIfNotRunning(port: Int = DEFAULT_PORT) {
-        if (running != null) return
-        start(port)
+    val isRunning: Boolean get() = status.value is McpStatus.Running
+
+    // A failed bind surfaces twice: start() throws (handled there) and CIO's accept coroutine
+    // reports the same BindException as uncaught. Only that duplicate is quiet; any other
+    // engine coroutine failure still reaches the log as a warning.
+    private val engineFailures = CoroutineExceptionHandler { _, e ->
+        if (generateSequence(e) { it.cause }.any { it is BindException }) {
+            log.debug("MCP server bind failure reported again by the engine: {}", describeFailureShape(e))
+        } else {
+            log.warn("MCP server coroutine failed: {}", describeFailureShape(e))
+        }
+    }
+
+    // A single worker, so blocking start/stop calls stay off the UI thread and never overlap.
+    private val control = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1, "mcp-control"))
+
+    private val following = AtomicBoolean(false)
+
+    /**
+     * Keeps the server in step with the "MCP enabled" and port preferences, from launch on,
+     * once they have loaded. Called from main(); Settings only writes the preferences. A second
+     * call does nothing.
+     */
+    @OptIn(FlowPreview::class)
+    fun followPreferences() {
+        if (!following.compareAndSet(false, true)) return
+        control.launch {
+            PreferenceRepository.preferencesLoaded.first { it }
+            // The port field applies every valid prefix as it is typed (8, 80, 808, 8080): wait
+            // for the typing to pause before binding, so the server and its token are not
+            // restarted once per keystroke. The switch is not delayed.
+            val port = PreferenceRepository.mcpServerPort.debounce(PORT_TYPING_PAUSE)
+            follow(combine(PreferenceRepository.mcpServerEnabled, port, ::Pair))
+        }
+    }
+
+    /**
+     * Starts, restarts or stops the server as [desired] (enabled, port) changes; an unchanged
+     * value does nothing. Conflated: values that arrive while a start or stop runs collapse into
+     * the latest one.
+     */
+    internal fun follow(desired: Flow<Pair<Boolean, Int>>): Job = control.launch {
+        desired.conflate().distinctUntilChanged().collect { (enabled, port) ->
+            if (enabled) start(port) else stop()
+        }
     }
 
     @Synchronized
     fun start(port: Int = DEFAULT_PORT) {
-        if (running != null) {
+        if (handle != null) {
             log.info("MCP server already running, stopping first")
             stop()
         }
@@ -185,14 +250,6 @@ object McpServerManager {
         val endpoint = McpEndpoint(port, localhostOnly)
         val bindHost = endpoint.bindHost
 
-        val bearerToken = if (requireAuth) {
-            java.security.SecureRandom.getInstanceStrong().let { sr ->
-                ByteArray(32).also { sr.nextBytes(it) }.joinToString("") { "%02x".format(it) }
-            }
-        } else {
-            null
-        }
-
         if (!localhostOnly && !requestedAuth) {
             log.warn(
                 "MCP server bound to {} (LAN-exposed); authentication was force-enabled " +
@@ -203,23 +260,46 @@ object McpServerManager {
 
         log.info("Starting MCP server host={} port={} auth={} localhostOnly={}", bindHost, port, requireAuth, localhostOnly) // log-safe: bindHost is 127.0.0.1 or 0.0.0.0, never a user host
 
+        var sdkServer: Server? = null
+        var candidate: RunningMcp? = null
         try {
-            val mcpServer = createMcpServer()
-            val ktorServer = embeddedServer(CIO, host = bindHost, port = port) {
+            val bearerToken = if (requireAuth) newBearerToken() else null
+            val mcpServer = createMcpServer().also { sdkServer = it }
+            // The supervisor lets one failing child coroutine not cancel the server.
+            val engineScope = CoroutineScope(SupervisorJob() + engineFailures)
+            val ktorServer = engineScope.embeddedServer(CIO, host = bindHost, port = port) {
                 mcpModule(localhostOnly, requireAuth, port, bearerToken, mcpServer)
             }
+            candidate = RunningMcp(ktorServer, mcpServer)
             ktorServer.start(wait = false)
-            running = RunningMcp(endpoint, bearerToken, ktorServer, mcpServer)
+            handle = candidate
+            _status.value = McpStatus.Running(endpoint, bearerToken)
             log.info("MCP server started on http://{}:{}{} (Streamable HTTP)", bindHost, port, MCP_PATH) // log-safe: bindHost is 127.0.0.1 or 0.0.0.0, never a user host
         } catch (e: Exception) {
-            log.error("Failed to start MCP server: {}", describeFailureShape(e))
+            // Ktor reports a port in use as a cancelled job, so the shape says little; the
+            // trace (debug) carries the cause.
+            log.error("Failed to start MCP server on port {}: {}", port, describeFailureShape(e))
             log.debug("Failed to start MCP server: {}", e.message, e)
+            // An engine that failed to bind still holds its Application scope, and the SDK
+            // Server its session-expiry loop: stop both, or every failed attempt leaks them.
+            // Before the engine exists only the SDK Server needs closing.
+            val halfBuilt = candidate
+            if (halfBuilt != null) {
+                runCatching { halfBuilt.stop() }
+            } else {
+                sdkServer?.let { sdk -> runCatching { runBlocking { withTimeoutOrNull(3.seconds) { sdk.close() } } } }
+            }
+            _status.value = McpStatus.Failed(port)
         }
+    }
+
+    private fun newBearerToken(): String = java.security.SecureRandom.getInstanceStrong().let { sr ->
+        ByteArray(32).also { sr.nextBytes(it) }.joinToString("") { "%02x".format(it) }
     }
 
     @Synchronized
     fun stop() {
-        running?.let {
+        handle?.let {
             log.info("Stopping MCP server")
             try {
                 it.stop()
@@ -227,9 +307,10 @@ object McpServerManager {
                 log.warn("Error stopping MCP server: {}", describeFailureShape(e))
                 log.debug("Error stopping MCP server: {}", e.message)
             }
-            running = null
+            handle = null
             log.info("MCP server stopped")
         }
+        _status.value = McpStatus.Stopped
     }
 
     // Audit A3: MCP is a single endpoint but the app is multi-window, so it

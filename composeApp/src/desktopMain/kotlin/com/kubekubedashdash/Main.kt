@@ -90,6 +90,10 @@ fun main() {
         }, "app-shutdown"),
     )
 
+    // The embedded MCP server follows its preferences from launch on (once they have
+    // loaded), so it starts with the app, not when Settings is first opened.
+    McpServerManager.followPreferences()
+
     // Compose 1.12 added selection auto-scroll: every move of a text-selection drag asks
     // each scrollable ancestor to bring the pointer into view. The cluster-tab pager obeys
     // that despite userScrollEnabled = false and rounds it up to a whole page, so dragging

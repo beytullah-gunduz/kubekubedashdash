@@ -1,9 +1,11 @@
 package com.kubekubedashdash.mcp
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * A tool call that is still blocking in [McpServerManager.blockingCall] when the server
@@ -21,8 +23,7 @@ class McpStopInterruptsToolTest {
         try {
             s.startHangingCall()
         } finally {
-            s.running.stop()
-            s.client.close()
+            s.close() // RunningMcp.stop(), the path under test
         }
         assertTrue(s.wasInterruptedWithin(5), "stop() did not interrupt the blocking tool call")
     }
@@ -40,8 +41,8 @@ class McpStopInterruptsToolTest {
         } finally {
             // No-op after the stop above; stops the server when setup failed before reaching it.
             runCatching { s.ktor.stop(gracePeriodMillis = 0, timeoutMillis = 500) }
-            runBlocking { s.mcpServer.close() }
-            s.client.close()
+            runCatching { runBlocking { withTimeoutOrNull(3.seconds) { s.mcpServer.close() } } }
+            runCatching { s.client.close() }
         }
         assertTrue(s.wasInterruptedWithin(5), "closing the Server did not interrupt the blocking tool call")
     }

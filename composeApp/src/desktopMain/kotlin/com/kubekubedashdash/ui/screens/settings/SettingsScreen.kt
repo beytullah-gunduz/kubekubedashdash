@@ -111,6 +111,11 @@ import com.kubekubedashdash.data.repository.formatTopologyRefresh
 import com.kubekubedashdash.kdCorner
 import com.kubekubedashdash.kdOutlineWidth
 import com.kubekubedashdash.kdRoundShape
+import com.kubekubedashdash.mcp.MCP_SWITCH_DESCRIPTION
+import com.kubekubedashdash.mcp.McpStatus
+import com.kubekubedashdash.mcp.McpSwitchState
+import com.kubekubedashdash.mcp.label
+import com.kubekubedashdash.mcp.mcpSwitchState
 import com.kubekubedashdash.model.CloseTabFocus
 import com.kubekubedashdash.orCompact
 import com.kubekubedashdash.resources.Res
@@ -1162,8 +1167,9 @@ fun SettingsScreen(
                                 val mcpPort by viewModel.mcpServerPort.collectAsState()
                                 val mcpLocalhostOnly by viewModel.mcpLocalhostOnly.collectAsState()
                                 val mcpRequireAuth by viewModel.mcpRequireAuth.collectAsState()
-                                val mcpBearerToken by viewModel.mcpBearerToken.collectAsState()
-                                val mcpEndpoint by viewModel.mcpEndpoint.collectAsState()
+                                val mcpStatus by viewModel.mcpStatus.collectAsState()
+                                val mcpBearerToken = (mcpStatus as? McpStatus.Running)?.bearerToken
+                                val mcpSwitch = mcpSwitchState(mcpEnabled, mcpStatus)
                                 SettingsRowTitle("MCP Server")
                                 Spacer(Modifier.height(4.dp))
                                 Text(
@@ -1179,12 +1185,16 @@ fun SettingsScreen(
                                     Switch(
                                         checked = mcpEnabled,
                                         onCheckedChange = { viewModel.toggleMcpServer(it) },
+                                        modifier = Modifier.semantics { contentDescription = MCP_SWITCH_DESCRIPTION },
                                     )
                                     Text(
-                                        // The running server's own endpoint, not the preferences: null when a start failed.
-                                        if (mcpEnabled) mcpEndpoint?.label ?: "Not running" else "Disabled",
+                                        mcpSwitch.label,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = if (mcpEnabled) MaterialTheme.colorScheme.primary else KdTextSecondary,
+                                        color = when (mcpSwitch) {
+                                            McpSwitchState.Disabled -> KdTextSecondary
+                                            is McpSwitchState.Failed -> MaterialTheme.colorScheme.error
+                                            McpSwitchState.Starting, is McpSwitchState.Running -> MaterialTheme.colorScheme.primary
+                                        },
                                     )
                                 }
                                 Spacer(Modifier.height(12.dp))
