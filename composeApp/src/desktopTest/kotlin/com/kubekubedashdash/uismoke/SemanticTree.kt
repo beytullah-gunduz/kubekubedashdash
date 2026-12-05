@@ -29,6 +29,9 @@ internal class SemNode(val json: JsonObject) {
 
     val contentDescription: String = hay(json["contentDescription"])
 
+    /** A text field's content; null for a node that is not one. */
+    val editableText: String? = (json["editableText"] as? JsonPrimitive)?.contentOrNull
+
     /** False only for a node the tree marks disabled: the server leaves `enabled` out otherwise. */
     val enabled: Boolean = (json["enabled"] as? JsonPrimitive)?.booleanOrNull ?: true
 

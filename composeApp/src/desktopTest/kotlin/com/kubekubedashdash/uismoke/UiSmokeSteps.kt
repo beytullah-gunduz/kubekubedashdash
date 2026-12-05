@@ -78,6 +78,23 @@ private fun clickWhere(win: String, label: String, desc: String? = null, text: S
     }
 }
 
+/**
+ * Replace the text of the field [pick] selects, re-finding it until [timeout] (a read can miss a
+ * node while the window recomposes, and a field keyed on its value is a new node after a change).
+ */
+internal fun typeText(win: String, what: String, text: String, timeout: Duration = 10.seconds, pick: (SemNode) -> Boolean) {
+    var field: SemNode? = null
+    must(what, timeout) { nodes(win).firstOrNull { it.editableText != null && pick(it) }?.also { field = it } != null }
+    SmokeRun.mcp.call("type_text", mapOf("nodeId" to checkNotNull(field).id, "text" to text, "window_id" to win))
+}
+
+/** Launch the app on [dataDir] and wait until the Compose MCP is attached to one of its windows. */
+internal fun launchAndAttach(dataDir: File) {
+    launchApp(dataDir)
+    SmokeRun.mcp.awaitInitialized()
+    must("the MCP server to attach to the app with a window", 120.seconds) { mcpConnected() && windows().isNotEmpty() }
+}
+
 /** Re-find a node by contentDescription right before clicking it (node ids change on recomposition). */
 internal fun clickDesc(win: String, name: String, match: Match = Match.EXACT) {
     clickWhere(win, "desc '$name'", desc = name, match = match)
@@ -196,13 +213,18 @@ internal const val TAB2_SUFFIX = "demo-cluster (mock) #2"
 /** The window size (width to height, in points) the short-window scenarios resize to. */
 internal val SHORT_WINDOW = 1000 to 600
 
-/** From the first-run screen: open the demo cluster, then a second one. Returns (tab 1 key, tab 2 key). */
-internal fun twoDemoTabs(win: String): Pair<String, String?> {
+/** From the first-run screen: open the demo cluster and wait for its overview. */
+internal fun openDemoCluster(win: String): UiTestState {
     must("the first-run screen", 120.seconds) { find(win, text = "Try demo cluster", match = Match.PREFIX, timeout = Duration.ZERO) != null }
     clickText(win, "Try demo cluster", Match.PREFIX)
-    val first = mustState(win, "the first demo cluster's overview") {
+    return mustState(win, "the first demo cluster's overview") {
         it.active?.startsWith("cluster:") == true && !it.firstRun && it.screen == "Cluster Overview"
     }
+}
+
+/** From the first-run screen: open the demo cluster, then a second one. Returns (tab 1 key, tab 2 key). */
+internal fun twoDemoTabs(win: String): Pair<String, String?> {
+    val first = openDemoCluster(win)
     val tab1 = checkNotNull(first.active)
     clickDesc(win, "Open another cluster")
     clickText(win, "In-memory mock cluster with sample data", Match.CONTAINS)
