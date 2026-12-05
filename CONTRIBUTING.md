@@ -83,7 +83,7 @@ rootless Docker or Docker-in-Docker.
 ./gradlew :composeApp:packageDeb
 ```
 
-The installers ship ProGuard-shrunk jars, which no unit test runs. `verifyReleaseBuild` checks them: a bytecode scan fails on any `invokespecial` of an interface method through an indirect superinterface (the JVM verifier rejects those at class load), and a headless canary boots the shrunk jars — logging, JSONPath, JediTerm, the YAML editor engine and RSyntaxTextArea, the demo cluster and a full MCP session — once on the full JDK and once limited to the packaged runtime's modules. It runs in a scratch sandbox and never reads your kubeconfig, preferences or logs:
+The installers ship ProGuard-shrunk jars, which no unit test runs. `verifyReleaseBuild` checks them: a bytecode scan fails on any `invokespecial` of an interface method through an indirect superinterface (the JVM verifier rejects those at class load), and a headless canary boots the shrunk jars — logging, JSONPath, JediTerm, the YAML editor engine and RSyntaxTextArea, the demo cluster and a full MCP session over Streamable HTTP (including its SSE stream) — once on the full JDK and once limited to the packaged runtime's modules. It runs in a scratch sandbox and never reads your kubeconfig, preferences or logs:
 
 ```bash
 ./gradlew :composeApp:verifyReleaseBuild
@@ -121,7 +121,7 @@ Versions live in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 | Serialization | kotlinx-serialization |
 | JSONPath | json-path (custom-resource column extraction) |
 | MCP server | modelcontextprotocol kotlin-sdk |
-| Embedded HTTP server | Ktor (CIO + SSE + content negotiation) |
+| Embedded HTTP server | Ktor (CIO + MCP Streamable HTTP + content negotiation) |
 | Native interop | JNA (macOS shell `PATH` resolution) |
 | Logging | Logback Classic (via SLF4J) |
 | Code formatting | Spotless + ktlint |

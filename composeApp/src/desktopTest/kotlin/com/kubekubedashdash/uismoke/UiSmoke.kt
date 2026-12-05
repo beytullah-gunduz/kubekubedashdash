@@ -1,5 +1,8 @@
 package com.kubekubedashdash.uismoke
 
+import com.kubekubedashdash.mcp.McpServerManager
+import com.kubekubedashdash.mcp.McpSwitchState
+import com.kubekubedashdash.mcp.freeLoopbackPort
 import com.kubekubedashdash.ui.MAC_TITLE_BAR_HEIGHT_DP
 import com.kubekubedashdash.ui.UiTestHookNames
 import kotlinx.serialization.json.JsonObject
@@ -12,6 +15,8 @@ import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
 import java.io.File
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.atomic.AtomicBoolean
@@ -43,6 +48,13 @@ import kotlin.time.Duration.Companion.seconds
  * - `s9-modal-keeps-title-bar`: an open modal (the cluster picker, in a 1000x280 window) sits under
  *   the title bar, the title bar's Settings and Back buttons are disabled and `Cmd/Ctrl+[` passes
  *   through until the picker closes.
+ * - `s10-mcp-server`: the app's own MCP server from Settings → Integrations, on free loopback ports
+ *   (never the default 3001, which an installed copy of the app may hold): a port change while
+ *   disabled starts nothing; the switch starts it; an initialize without the token gets 401; the MCP
+ *   SDK's Kotlin client, with it, lists the tools, reads the demo cluster and is refused Secrets; a
+ *   port change moves the server and an open session's next call fails instead of hanging; a port
+ *   in use shows the error label; off and on; and after a relaunch the server is up on the saved
+ *   port before Settings is opened. It types whole ports, so the typing pause is not exercised.
  *
  * What it does not cover:
  * - The drag gesture itself. The MCP has no drag, so hidden test hooks call the same code a drag
@@ -423,9 +435,7 @@ class UiSmoke {
     fun `s9-modal-keeps-title-bar`() = scenario("modal-keeps-title-bar") {
         // An open modal (the cluster picker) sits under the title bar, whose controls go inert until it closes.
         val win = mainWindow()
-        must("the first-run screen", 120.seconds) { find(win, text = "Try demo cluster", match = Match.PREFIX, timeout = Duration.ZERO) != null }
-        clickText(win, "Try demo cluster", Match.PREFIX)
-        mustState(win, "the demo cluster's overview") { it.screen == "Cluster Overview" }
+        openDemoCluster(win)
         // Short enough that a picker laid out over the whole window would reach the title bar.
         val width = 1000
         val height = 280
@@ -473,6 +483,80 @@ class UiSmoke {
         check("'Back' is enabled again once the picker is closed", back != null && back.enabled, "node=${back?.json}")
     }
 
+    @Test
+    fun `s10-mcp-server`() = scenario("mcp-server") {
+        // The app's MCP server, driven from Settings: it follows the switch and the port, a real MCP
+        // client gets the demo cluster through it, a busy port says so, and it starts again at launch.
+        val win = mainWindow()
+        openDemoCluster(win)
+        val (portA, portB, portC) = generateSequence { freeLoopbackPort() }.distinct().take(3).toList()
+
+        openMcpSettings(win)
+        mustMcpSwitch(win, McpSwitchState.Disabled)
+        typeMcpPort(win, current = McpServerManager.DEFAULT_PORT, next = portA)
+        check("a port change while disabled starts nothing", !waitUntil(2.seconds) { listening(portA) })
+
+        toggleMcpSwitch(win)
+        mustMcpSwitch(win, runningOn(portA))
+        check("switched on: the server listens on the chosen port", waitUntil(10.seconds) { listening(portA) })
+        val token = mcpToken(win)
+        check("Settings shows a bearer token (authentication is on by default)", token != null)
+        shot(win, "running")
+
+        val anonymous = initializeStatus(portA, token = null)
+        check("an initialize without the token is answered 401", anonymous == 401, "status=$anonymous")
+
+        McpSession(portA, token).use { session ->
+            session.connect()
+            check("the client gets an Mcp-Session-Id", session.sessionId != null)
+            val tools = session.toolNames()
+            check("tools/list names the four tools", tools.containsAll(listOf("list_clusters", "list_resources", "get_resource_yaml", "get_pod_logs")), "tools=$tools")
+            val clusters = session.call("list_clusters")
+            check("list_clusters names the demo cluster", !clusters.isError && "demo-cluster" in clusters.text, clusters.text.take(200))
+            val pods = session.call("list_resources", mapOf("kind" to "pod"))
+            check("list_resources returns the demo cluster's pods", !pods.isError && "\"namespace\"" in pods.text, pods.text.take(200))
+            val secret = session.call("get_resource_yaml", mapOf("kind" to "secret", "name" to "x", "namespace" to "default"))
+            check("Secrets are not served over MCP", secret.isError && "not exposed" in secret.text, secret.text.take(200))
+
+            // The session stays open while the port changes: the client must get an error, not hang.
+            typeMcpPort(win, current = portA, next = portB)
+            mustMcpSwitch(win, runningOn(portB))
+            check("after the port change it listens on the new port only", waitUntil(10.seconds) { listening(portB) && !listening(portA) })
+            check("the open session's next call fails instead of hanging", waitUntil(15.seconds) { runCatching { session.toolNames() }.isFailure })
+        }
+
+        ServerSocket(portC, 1, InetAddress.getLoopbackAddress()).use {
+            typeMcpPort(win, current = portB, next = portC)
+            mustMcpSwitch(win, McpSwitchState.Failed(portC))
+            check("a failed start leaves no server on the previous port", waitUntil(10.seconds) { !listening(portB) })
+            shot(win, "port-in-use")
+        }
+        typeMcpPort(win, current = portC, next = portB)
+        mustMcpSwitch(win, runningOn(portB))
+        check("once the port is free again it starts", waitUntil(10.seconds) { listening(portB) })
+
+        toggleMcpSwitch(win)
+        mustMcpSwitch(win, McpSwitchState.Disabled)
+        check("switched off: nothing listens", waitUntil(10.seconds) { !listening(portB) })
+        val saved = preferencesFile()
+        val before = saved.lastModified()
+        toggleMcpSwitch(win)
+        mustMcpSwitch(win, runningOn(portB))
+
+        // At launch, without opening Settings, the server comes back on the saved port.
+        must("the preferences to be saved") { saved.lastModified() > before }
+        stopApp(checkNotNull(SmokeRun.appPid) { "the app's pid is unknown" })
+        launchAndAttach(scenarioDataDir())
+        check("after a relaunch it listens on the saved port before Settings is opened", waitUntil(60.seconds) { listening(portB) })
+        val again = mainWindow()
+        openMcpSettings(again)
+        mustMcpSwitch(again, runningOn(portB))
+        shot(again, "relaunched")
+    }
+
+    /** This scenario's throwaway data directory. */
+    private fun scenarioDataDir() = File(SmokeRun.scenarioDir, "data")
+
     /**
      * Runs one scenario on a fresh app. A failed check fails the test; an aborted run skips the
      * scenarios after it, and so does an app kept running for inspection.
@@ -491,9 +575,7 @@ class UiSmoke {
         SmokeRun.scenarioDir = File(SmokeRun.runDir, name).also { it.mkdirs() }
         say("--- $name")
         try {
-            launchApp(File(SmokeRun.scenarioDir, "data"))
-            SmokeRun.mcp.awaitInitialized()
-            must("the MCP server to attach to the app with a window", 120.seconds) { mcpConnected() && windows().isNotEmpty() }
+            launchAndAttach(scenarioDataDir())
             // The isolation gate has passed twice for this launch: only now is a tree read.
             body()
         } catch (e: StepFailed) {

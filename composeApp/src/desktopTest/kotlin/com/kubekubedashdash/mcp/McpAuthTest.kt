@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 class McpAuthTest {
 
     private fun Application.echoEndpoint() {
-        routing { get("/sse") { call.respondText("ok") } }
+        routing { get("/mcp") { call.respondText("ok") } }
     }
 
     // ── Cell 1: localhostOnly = ON, requireAuth = ON (default) ──────────────────
@@ -26,7 +26,7 @@ class McpAuthTest {
             installMcpAuth(localhostOnly = true, requireAuth = true, port = 3001, expectedToken = "TOKEN123")
             echoEndpoint()
         }
-        val r = client.get("/sse")
+        val r = client.get("/mcp")
         assertEquals(HttpStatusCode.Unauthorized, r.status)
     }
 
@@ -36,7 +36,7 @@ class McpAuthTest {
             installMcpAuth(localhostOnly = true, requireAuth = true, port = 3001, expectedToken = "TOKEN123")
             echoEndpoint()
         }
-        val r = client.get("/sse") {
+        val r = client.get("/mcp") {
             header(HttpHeaders.Authorization, "Bearer wrong")
             header(HttpHeaders.Origin, "http://127.0.0.1:3001")
             header(HttpHeaders.Host, "127.0.0.1:3001")
@@ -52,7 +52,7 @@ class McpAuthTest {
         }
         // Authorization: TOKEN123 (no "Bearer " prefix). The interceptor strips
         // the prefix; without it, the comparison fails.
-        val r = client.get("/sse") {
+        val r = client.get("/mcp") {
             header(HttpHeaders.Authorization, "TOKEN123")
             header(HttpHeaders.Origin, "http://127.0.0.1:3001")
             header(HttpHeaders.Host, "127.0.0.1:3001")
@@ -66,7 +66,7 @@ class McpAuthTest {
             installMcpAuth(localhostOnly = true, requireAuth = true, port = 3001, expectedToken = "TOKEN123")
             echoEndpoint()
         }
-        val r = client.get("/sse") {
+        val r = client.get("/mcp") {
             header(HttpHeaders.Authorization, "Bearer TOKEN123")
             header(HttpHeaders.Origin, "http://attacker.example.com")
             header(HttpHeaders.Host, "127.0.0.1:3001")
@@ -83,7 +83,7 @@ class McpAuthTest {
         // Sandboxed iframes (default sandbox attribute), data:, and file:// all send
         // the literal string "null" as Origin. An attacker page can spawn one of
         // these. Must be rejected.
-        val r = client.get("/sse") {
+        val r = client.get("/mcp") {
             header(HttpHeaders.Authorization, "Bearer TOKEN123")
             header(HttpHeaders.Origin, "null")
             header(HttpHeaders.Host, "127.0.0.1:3001")
@@ -97,7 +97,7 @@ class McpAuthTest {
             installMcpAuth(localhostOnly = true, requireAuth = true, port = 3001, expectedToken = "TOKEN123")
             echoEndpoint()
         }
-        val r = client.get("/sse") {
+        val r = client.get("/mcp") {
             header(HttpHeaders.Authorization, "Bearer TOKEN123")
             header(HttpHeaders.Origin, "http://127.0.0.1:3001")
             header(HttpHeaders.Host, "evil.example.com")
@@ -114,7 +114,7 @@ class McpAuthTest {
         // curl / MCP CLI / JetBrains HTTP Client don't send Origin. Allowed because
         // they can't be the vehicle for a CSRF — they are not loaded from an
         // attacker page.
-        val r = client.get("/sse") {
+        val r = client.get("/mcp") {
             header(HttpHeaders.Authorization, "Bearer TOKEN123")
             header(HttpHeaders.Host, "127.0.0.1:3001")
         }
@@ -127,7 +127,7 @@ class McpAuthTest {
             installMcpAuth(localhostOnly = true, requireAuth = true, port = 3001, expectedToken = "TOKEN123")
             echoEndpoint()
         }
-        val r = client.get("/sse") {
+        val r = client.get("/mcp") {
             header(HttpHeaders.Authorization, "Bearer TOKEN123")
             header(HttpHeaders.Origin, "http://127.0.0.1:3001")
             header(HttpHeaders.Host, "127.0.0.1:3001")
@@ -143,13 +143,13 @@ class McpAuthTest {
             installMcpAuth(localhostOnly = true, requireAuth = false, port = 3001, expectedToken = null)
             echoEndpoint()
         }
-        val rOk = client.get("/sse") {
+        val rOk = client.get("/mcp") {
             header(HttpHeaders.Origin, "http://127.0.0.1:3001")
             header(HttpHeaders.Host, "127.0.0.1:3001")
         }
         assertEquals(HttpStatusCode.OK, rOk.status)
 
-        val rEvil = client.get("/sse") {
+        val rEvil = client.get("/mcp") {
             header(HttpHeaders.Origin, "http://attacker.example.com")
             header(HttpHeaders.Host, "127.0.0.1:3001")
         }
@@ -164,12 +164,12 @@ class McpAuthTest {
             installMcpAuth(localhostOnly = false, requireAuth = true, port = 3001, expectedToken = "TOKEN123")
             echoEndpoint()
         }
-        val rNoAuth = client.get("/sse") {
+        val rNoAuth = client.get("/mcp") {
             header(HttpHeaders.Origin, "http://192.168.1.5:3001")
         }
         assertEquals(HttpStatusCode.Unauthorized, rNoAuth.status)
 
-        val rOk = client.get("/sse") {
+        val rOk = client.get("/mcp") {
             header(HttpHeaders.Authorization, "Bearer TOKEN123")
             header(HttpHeaders.Origin, "http://192.168.1.5:3001")
             header(HttpHeaders.Host, "192.168.1.5:3001")
@@ -185,7 +185,7 @@ class McpAuthTest {
             installMcpAuth(localhostOnly = false, requireAuth = false, port = 3001, expectedToken = null)
             echoEndpoint()
         }
-        val r = client.get("/sse")
+        val r = client.get("/mcp")
         assertEquals(HttpStatusCode.OK, r.status)
     }
 
@@ -200,7 +200,7 @@ class McpAuthTest {
             installMcpAuth(localhostOnly = true, requireAuth = true, port = 3001, expectedToken = null)
             echoEndpoint()
         }
-        val r = client.get("/sse") {
+        val r = client.get("/mcp") {
             header(HttpHeaders.Authorization, "Bearer anything")
             header(HttpHeaders.Origin, "http://127.0.0.1:3001")
             header(HttpHeaders.Host, "127.0.0.1:3001")
@@ -216,7 +216,7 @@ class McpAuthTest {
             installMcpAuth(localhostOnly = true, requireAuth = true, port = 3002, expectedToken = "TOKEN123")
             echoEndpoint()
         }
-        val r = client.get("/sse") {
+        val r = client.get("/mcp") {
             header(HttpHeaders.Authorization, "Bearer TOKEN123")
             header(HttpHeaders.Origin, "http://127.0.0.1:3001")
             header(HttpHeaders.Host, "127.0.0.1:3001")
