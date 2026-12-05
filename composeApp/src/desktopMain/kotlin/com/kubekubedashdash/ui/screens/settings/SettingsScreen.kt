@@ -1163,6 +1163,7 @@ fun SettingsScreen(
                                 val mcpLocalhostOnly by viewModel.mcpLocalhostOnly.collectAsState()
                                 val mcpRequireAuth by viewModel.mcpRequireAuth.collectAsState()
                                 val mcpBearerToken by viewModel.mcpBearerToken.collectAsState()
+                                val mcpEndpoint by viewModel.mcpEndpoint.collectAsState()
                                 SettingsRowTitle("MCP Server")
                                 Spacer(Modifier.height(4.dp))
                                 Text(
@@ -1180,7 +1181,8 @@ fun SettingsScreen(
                                         onCheckedChange = { viewModel.toggleMcpServer(it) },
                                     )
                                     Text(
-                                        if (mcpEnabled) mcpRunningLabel(mcpPort, mcpLocalhostOnly) else "Disabled",
+                                        // The running server's own endpoint, not the preferences: null when a start failed.
+                                        if (mcpEnabled) mcpEndpoint?.label ?: "Not running" else "Disabled",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (mcpEnabled) MaterialTheme.colorScheme.primary else KdTextSecondary,
                                     )
@@ -1725,16 +1727,4 @@ internal fun SettingsTextField(
             )
         },
     )
-}
-
-/**
- * The MCP switch's label while the server runs. The bind address follows the Localhost-only
- * preference, which the UI locks while the server runs, so it matches the running server.
- * A LAN bind listens on every interface: there is no single URL to show, so name the port
- * and the URL that works on this machine.
- */
-internal fun mcpRunningLabel(port: Int, localhostOnly: Boolean): String = if (localhostOnly) {
-    "Running on http://127.0.0.1:$port/mcp"
-} else {
-    "Running on all network interfaces, port $port · http://<this machine's address>:$port/mcp"
 }

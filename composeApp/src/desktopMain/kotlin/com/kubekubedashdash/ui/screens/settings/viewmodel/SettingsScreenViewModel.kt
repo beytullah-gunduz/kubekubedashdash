@@ -10,6 +10,7 @@ import com.kubekubedashdash.ThemeStyle
 import com.kubekubedashdash.data.datastore.PreferenceStorageHealth
 import com.kubekubedashdash.data.datastore.PreferenceStorageState
 import com.kubekubedashdash.data.repository.PreferenceRepository
+import com.kubekubedashdash.mcp.McpEndpoint
 import com.kubekubedashdash.mcp.McpServerManager
 import com.kubekubedashdash.model.CloseTabFocus
 import com.kubekubedashdash.services.metricshistory.MetricsSourceSetting
@@ -67,9 +68,19 @@ class SettingsScreenViewModel : ViewModel() {
 
     // Runtime-only: McpServerManager regenerates the token on every start and
     // exposes no flow, so this is genuine VM-owned state — a StateFlow for
-    // consistency with the rest of this VM, not Compose state.
+    // consistency with the rest of this VM, not Compose state. Both are read
+    // back from the manager after each start or stop (publishMcpState).
     private val _mcpBearerToken = MutableStateFlow(McpServerManager.bearerToken)
     val mcpBearerToken: StateFlow<String?> = _mcpBearerToken.asStateFlow()
+
+    /** Where the running server listens; null while it is stopped or failed to start. */
+    private val _mcpEndpoint = MutableStateFlow(McpServerManager.endpoint)
+    val mcpEndpoint: StateFlow<McpEndpoint?> = _mcpEndpoint.asStateFlow()
+
+    private fun publishMcpState() {
+        _mcpBearerToken.value = McpServerManager.bearerToken
+        _mcpEndpoint.value = McpServerManager.endpoint
+    }
 
     fun toggleMcpServer(enabled: Boolean) {
         // Synchronous: setMcpServerEnabled updates the in-memory flow
@@ -79,11 +90,10 @@ class SettingsScreenViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             if (enabled) {
                 McpServerManager.start(mcpServerPort.value)
-                _mcpBearerToken.value = McpServerManager.bearerToken
             } else {
                 McpServerManager.stop()
-                _mcpBearerToken.value = null
             }
+            publishMcpState()
         }
     }
 
@@ -92,7 +102,7 @@ class SettingsScreenViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             if (isMcpServerEnabled.value) {
                 McpServerManager.start(port)
-                _mcpBearerToken.value = McpServerManager.bearerToken
+                publishMcpState()
             }
         }
     }
@@ -226,7 +236,7 @@ class SettingsScreenViewModel : ViewModel() {
             if (PreferenceRepository.mcpServerEnabled.value) {
                 McpServerManager.startIfNotRunning(PreferenceRepository.mcpServerPort.value)
             }
-            _mcpBearerToken.value = McpServerManager.bearerToken
+            publishMcpState()
         }
     }
 }

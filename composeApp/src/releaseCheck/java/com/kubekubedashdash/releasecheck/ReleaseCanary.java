@@ -362,13 +362,7 @@ public final class ReleaseCanary {
 
     /** Opens {@code GET /mcp}'s event stream and returns its Content-Type once the headers arrive. */
     private static String openStream(URI endpoint, String token, String sessionId) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) endpoint.toURL().openConnection();
-        connection.setConnectTimeout(10_000);
-        connection.setReadTimeout(10_000);
-        connection.setRequestProperty("Authorization", "Bearer " + token);
-        connection.setRequestProperty("Accept", "text/event-stream");
-        connection.setRequestProperty("Mcp-Session-Id", sessionId);
-        connection.setRequestProperty("MCP-Protocol-Version", "2025-06-18");
+        HttpURLConnection connection = send("GET", endpoint, token, sessionId, null, "text/event-stream");
         try {
             int status = connection.getResponseCode();
             require(status == 200, "GET /mcp answered " + status);
@@ -379,25 +373,7 @@ public final class ReleaseCanary {
     }
 
     private static Reply exchange(String method, URI uri, String token, String sessionId, String body) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
-        connection.setConnectTimeout(10_000);
-        connection.setReadTimeout(10_000);
-        connection.setRequestMethod(method);
-        if (token != null) connection.setRequestProperty("Authorization", "Bearer " + token);
-        if (body != null) {
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("Accept", "application/json, text/event-stream");
-        }
-        if (sessionId != null) {
-            connection.setRequestProperty("Mcp-Session-Id", sessionId);
-            connection.setRequestProperty("MCP-Protocol-Version", "2025-06-18");
-        }
-        if (body != null) {
-            connection.setDoOutput(true);
-            try (OutputStream out = connection.getOutputStream()) {
-                out.write(body.getBytes(StandardCharsets.UTF_8));
-            }
-        }
+        HttpURLConnection connection = send(method, uri, token, sessionId, body, "application/json, text/event-stream");
         try {
             int status = connection.getResponseCode();
             String text = "";
@@ -408,5 +384,27 @@ public final class ReleaseCanary {
         } finally {
             connection.disconnect();
         }
+    }
+
+    /** Sends one request with the MCP headers (bearer, session, protocol version) and returns the open connection. */
+    private static HttpURLConnection send(String method, URI uri, String token, String sessionId, String body, String accept) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
+        connection.setConnectTimeout(10_000);
+        connection.setReadTimeout(10_000);
+        connection.setRequestMethod(method);
+        connection.setRequestProperty("Accept", accept);
+        if (token != null) connection.setRequestProperty("Authorization", "Bearer " + token);
+        if (sessionId != null) {
+            connection.setRequestProperty("Mcp-Session-Id", sessionId);
+            connection.setRequestProperty("MCP-Protocol-Version", "2025-06-18");
+        }
+        if (body != null) {
+            connection.setRequestProperty("Content-Type", "application/json");
+            connection.setDoOutput(true);
+            try (OutputStream out = connection.getOutputStream()) {
+                out.write(body.getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        return connection;
     }
 }
