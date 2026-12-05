@@ -1180,11 +1180,7 @@ fun SettingsScreen(
                                         onCheckedChange = { viewModel.toggleMcpServer(it) },
                                     )
                                     Text(
-                                        if (mcpEnabled) {
-                                            "Running on http://127.0.0.1:$mcpPort/mcp"
-                                        } else {
-                                            "Disabled"
-                                        },
+                                        if (mcpEnabled) mcpRunningLabel(mcpPort, mcpLocalhostOnly) else "Disabled",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (mcpEnabled) MaterialTheme.colorScheme.primary else KdTextSecondary,
                                     )
@@ -1729,4 +1725,16 @@ internal fun SettingsTextField(
             )
         },
     )
+}
+
+/**
+ * The MCP switch's label while the server runs. The bind address follows the Localhost-only
+ * preference, which the UI locks while the server runs, so it matches the running server.
+ * A LAN bind listens on every interface: there is no single URL to show, so name the port
+ * and the URL that works on this machine.
+ */
+internal fun mcpRunningLabel(port: Int, localhostOnly: Boolean): String = if (localhostOnly) {
+    "Running on http://127.0.0.1:$port/mcp"
+} else {
+    "Running on all network interfaces, port $port · http://<this machine's address>:$port/mcp"
 }
