@@ -92,6 +92,16 @@ class HalfGaugeTest {
     }
 
     @Test
+    fun `ringSegments lights any non-zero value and caps at thirty-six`() {
+        assertEquals(0, ringSegments(0f))
+        assertEquals(1, ringSegments(0.001f))
+        assertEquals(18, ringSegments(0.5f))
+        assertEquals(36, ringSegments(1f))
+        assertEquals(36, ringSegments(2f))
+        assertEquals(0, ringSegments(Float.NaN))
+    }
+
+    @Test
     fun `Retro lights half the segments at 50 percent`() = runSkikoComposeUiTest(size = Size(96f, 100f), density = Density(1f)) {
         pin(ThemeStyle.RETRO, ThemePalette.STYLE)
         val lit = usageLevel(0.5f).color()
@@ -107,6 +117,24 @@ class HalfGaugeTest {
         map.assertColor(44, 3, lit)
         map.assertColor(51, 3, track)
         map.assertColor(92, 44, track)
+    }
+
+    @Test
+    fun `HUD lights the right half of the ring at 50 percent`() = runSkikoComposeUiTest(size = Size(96f, 140f), density = Density(1f)) {
+        pin(ThemeStyle.HUD, ThemePalette.STYLE)
+        val lit = usageLevel(0.5f).color()
+        val track = KdSurfaceVariant
+        setContent {
+            Box(Modifier.size(96.dp, 140.dp).background(Backdrop)) {
+                HalfCircularUsageIndicator(0.5f, "CPU", "1", "2")
+            }
+        }
+        waitForIdle()
+        val map = captureToImage().toPixelMap()
+        map.assertColor(52, 4, lit)
+        map.assertColor(92, 52, lit)
+        map.assertColor(44, 4, track)
+        map.assertColor(4, 44, track)
     }
 
     @Test

@@ -101,11 +101,19 @@ internal const val GAUGE_GAP_DEGREES = 3f
 /** Lit segments of the Retro half gauge for [fraction] ([litCells] over [GAUGE_SEGMENTS]). */
 internal fun gaugeSegments(fraction: Float): Int = litCells(fraction, GAUGE_SEGMENTS)
 
+/** Segments of HUD's full-ring gauge: one per 10 degrees. */
+internal const val RING_SEGMENTS = 36
+
+/** Lit segments of the HUD ring for [fraction] ([litCells] over [RING_SEGMENTS]). */
+internal fun ringSegments(fraction: Float): Int = litCells(fraction, RING_SEGMENTS)
+
 /**
  * A half-ring usage gauge with the percentage, a level glyph, [label] and "used / total" under it.
  * Default: a smooth arc that eases to [fraction] over 800 ms. Retro: [GAUGE_SEGMENTS] segments with
  * [GAUGE_GAP_DEGREES] gaps, [gaugeSegments] of them lit in the level colour, the rest in the track
  * colour, with no easing.
+ * HUD: a full ring of [RING_SEGMENTS] segments from 12 o'clock, clockwise, [ringSegments] of them lit,
+ * with the percentage in its centre and no easing.
  */
 @Composable
 fun HalfCircularUsageIndicator(
@@ -123,23 +131,38 @@ fun HalfCircularUsageIndicator(
     val level = usageLevel(clamped)
     val gaugeColor = level.color()
     val segmented = ThemeManager.traits.segmentedMeters
+    val ring = ThemeManager.isHud
 
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            contentAlignment = Alignment.BottomCenter,
-            modifier = Modifier.size(width = 96.dp, height = 56.dp),
+            contentAlignment = if (ring) Alignment.Center else Alignment.BottomCenter,
+            modifier = Modifier.size(width = 96.dp, height = if (ring) 96.dp else 56.dp),
         ) {
-            Canvas(modifier = Modifier.size(width = 96.dp, height = 56.dp)) {
+            Canvas(modifier = Modifier.size(width = 96.dp, height = if (ring) 96.dp else 56.dp)) {
                 val strokeWidth = 7.dp.toPx()
                 val pad = strokeWidth / 2
                 val arcDiameter = size.width - strokeWidth
                 val arcSize = Size(arcDiameter, arcDiameter)
                 val topLeft = Offset(pad, pad)
 
-                if (segmented) {
+                if (ring) {
+                    val lit = ringSegments(clamped)
+                    val step = 360f / RING_SEGMENTS
+                    for (index in 0 until RING_SEGMENTS) {
+                        drawArc(
+                            color = if (index < lit) gaugeColor else KdSurfaceVariant,
+                            startAngle = -90f + index * step + GAUGE_GAP_DEGREES / 2,
+                            sweepAngle = step - GAUGE_GAP_DEGREES,
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = Stroke(width = strokeWidth, cap = kdStrokeCap),
+                        )
+                    }
+                } else if (segmented) {
                     val lit = gaugeSegments(clamped)
                     val step = 180f / GAUGE_SEGMENTS
                     for (index in 0 until GAUGE_SEGMENTS) {
@@ -186,7 +209,7 @@ fun HalfCircularUsageIndicator(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = KdTextPrimary,
-                modifier = Modifier.padding(bottom = 2.dp),
+                modifier = Modifier.padding(bottom = if (ring) 0.dp else 2.dp),
             )
         }
         Row(
