@@ -710,7 +710,7 @@ fun SettingsScreen(
                                 SettingsRowTitle("Style")
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    "Default, or a retro arcade look with pixel headings and CRT effects.",
+                                    "Default, a retro arcade look with pixel headings and CRT effects, or a thin-line monospace instrument look.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = KdTextSecondary,
                                 )
@@ -719,19 +719,27 @@ fun SettingsScreen(
                                     val currentModeIsDark = viewModel.themeMode != ThemeMode.LIGHT
                                     val currentModeIsSystem = viewModel.themeMode == ThemeMode.SYSTEM
                                     ThemePreviewCard(
-                                        label = "Default",
+                                        label = ThemeStyle.DEFAULT.label,
                                         selected = viewModel.themeStyle == ThemeStyle.DEFAULT,
                                         primaryColors = previewColorsFor(ThemeStyle.DEFAULT, viewModel.themePalette, dark = currentModeIsDark),
                                         secondaryColors = if (currentModeIsSystem) previewColorsFor(ThemeStyle.DEFAULT, viewModel.themePalette, dark = false) else null,
                                         onClick = { viewModel.setThemeStyle(ThemeStyle.DEFAULT) },
                                     )
                                     ThemePreviewCard(
-                                        label = "Retro",
+                                        label = ThemeStyle.RETRO.label,
                                         selected = viewModel.themeStyle == ThemeStyle.RETRO,
                                         primaryColors = previewColorsFor(ThemeStyle.RETRO, viewModel.themePalette, dark = currentModeIsDark),
                                         secondaryColors = if (currentModeIsSystem) previewColorsFor(ThemeStyle.RETRO, viewModel.themePalette, dark = false) else null,
                                         squared = ThemeStyle.RETRO.traits.squareCorners,
                                         onClick = { viewModel.setThemeStyle(ThemeStyle.RETRO) },
+                                    )
+                                    ThemePreviewCard(
+                                        label = ThemeStyle.HUD.label,
+                                        selected = viewModel.themeStyle == ThemeStyle.HUD,
+                                        primaryColors = previewColorsFor(ThemeStyle.HUD, viewModel.themePalette, dark = currentModeIsDark),
+                                        secondaryColors = if (currentModeIsSystem) previewColorsFor(ThemeStyle.HUD, viewModel.themePalette, dark = false) else null,
+                                        squared = ThemeStyle.HUD.traits.squareCorners,
+                                        onClick = { viewModel.setThemeStyle(ThemeStyle.HUD) },
                                     )
                                 }
 
@@ -755,7 +763,7 @@ fun SettingsScreen(
                                     ThemePalette.entries.forEach { palette ->
                                         ThemePreviewCard(
                                             label = if (palette == ThemePalette.STYLE) {
-                                                if (viewModel.themeStyle == ThemeStyle.RETRO) "Retro" else "Default"
+                                                viewModel.themeStyle.label
                                             } else {
                                                 palette.label
                                             },

@@ -80,9 +80,11 @@ data class KdStyleTraits(
  * Orthogonal to [ThemeMode] (D1): Retro layers a pixel-chrome, squared-corner,
  * CRT-motion look on top of whichever mode is active — Dark, Light or System
  * keep choosing the palette; this chooses the voice.
+ * HUD is a thin-line instrument look: Retro's geometry in a monospace face, with none of its CRT motion.
  */
-enum class ThemeStyle(val traits: KdStyleTraits) {
+enum class ThemeStyle(val label: String, val traits: KdStyleTraits) {
     DEFAULT(
+        "Default",
         KdStyleTraits(
             squareCorners = false,
             flatStrokes = false,
@@ -92,6 +94,17 @@ enum class ThemeStyle(val traits: KdStyleTraits) {
         ),
     ),
     RETRO(
+        "Retro",
+        KdStyleTraits(
+            squareCorners = true,
+            flatStrokes = true,
+            capsChrome = true,
+            segmentedMeters = true,
+            hairlinePanes = true,
+        ),
+    ),
+    HUD(
+        "HUD",
         KdStyleTraits(
             squareCorners = true,
             flatStrokes = true,
@@ -104,7 +117,7 @@ enum class ThemeStyle(val traits: KdStyleTraits) {
 
 /**
  * Orthogonal to [ThemeMode] and [ThemeStyle] (D1): which colours. STYLE is "the style's own
- * palette" — Default's under Default, Retro's under Retro. Every other entry swaps colours only;
+ * palette" — Default's under Default, Retro's under Retro, HUD's under HUD. Every other entry swaps colours only;
  * the style still owns fonts, corners and motion.
  */
 enum class ThemePalette(val label: String) {
@@ -151,6 +164,9 @@ object ThemeManager {
 
     /** True only for [ThemeStyle.RETRO]: the CRT voice (pixel fonts, stepped motion, scanlines). Geometry reads [traits]. */
     val isRetro: Boolean get() = _style == ThemeStyle.RETRO
+
+    /** True only for [ThemeStyle.HUD]: its fonts and its static drawings (grid, title rules, ring). Geometry reads [traits]. */
+    val isHud: Boolean get() = _style == ThemeStyle.HUD
 
     /** The active style's geometry — see [KdStyleTraits]. */
     val traits: KdStyleTraits get() = _style.traits
@@ -516,10 +532,12 @@ private fun appTypography(sans: FontFamily): Typography = Typography(
  * headlineLarge/Medium, which take the Sixtyfour chrome voice (D5). headlineSmall stays on the
  * reading face on purpose: ResourceDetail.kt renders a resource *name* in it. Sizes and line
  * heights are unchanged — the two faces share cap and x-height, so rows never shift.
+ * HUD: see [hudTypography].
  */
 @Composable
 internal fun kdTypography(): Typography {
     val base = appTypography(sans = kdSansFamily())
+    if (ThemeManager.isHud) return hudTypography(base)
     if (!ThemeManager.isRetro) return base
     val readingFace = kdRetroFamily()
     val pixel = kdPixelFamily()
@@ -555,6 +573,48 @@ internal fun kdTypography(): Typography {
         labelLargeEmphasized = base.labelLargeEmphasized.reading(),
         labelMediumEmphasized = base.labelMediumEmphasized.reading(),
         labelSmallEmphasized = base.labelSmallEmphasized.reading(),
+    )
+}
+
+/**
+ * HUD: every slot in JetBrains Mono (one weight, synthesis off), sizes and line heights unchanged so rows
+ * never shift. Labels and the two large headlines are tracked out, the instrument-panel voice.
+ */
+@Composable
+private fun hudTypography(base: Typography): Typography {
+    val mono = kdJetBrainsMonoFamily()
+    fun TextStyle.mono(tracking: TextUnit = 0.sp) = copy(fontFamily = mono, fontWeight = FontWeight.Normal, fontSynthesis = FontSynthesis.None, letterSpacing = tracking)
+    return base.copy(
+        displayLarge = base.displayLarge.mono(),
+        displayMedium = base.displayMedium.mono(),
+        displaySmall = base.displaySmall.mono(),
+        headlineLarge = base.headlineLarge.mono(1.5.sp),
+        headlineMedium = base.headlineMedium.mono(1.5.sp),
+        headlineSmall = base.headlineSmall.mono(),
+        titleLarge = base.titleLarge.mono(),
+        titleMedium = base.titleMedium.mono(),
+        titleSmall = base.titleSmall.mono(),
+        bodyLarge = base.bodyLarge.mono(),
+        bodyMedium = base.bodyMedium.mono(),
+        bodySmall = base.bodySmall.mono(),
+        labelLarge = base.labelLarge.mono(),
+        labelMedium = base.labelMedium.mono(1.sp),
+        labelSmall = base.labelSmall.mono(1.sp),
+        displayLargeEmphasized = base.displayLargeEmphasized.mono(),
+        displayMediumEmphasized = base.displayMediumEmphasized.mono(),
+        displaySmallEmphasized = base.displaySmallEmphasized.mono(),
+        headlineLargeEmphasized = base.headlineLargeEmphasized.mono(),
+        headlineMediumEmphasized = base.headlineMediumEmphasized.mono(),
+        headlineSmallEmphasized = base.headlineSmallEmphasized.mono(),
+        titleLargeEmphasized = base.titleLargeEmphasized.mono(),
+        titleMediumEmphasized = base.titleMediumEmphasized.mono(),
+        titleSmallEmphasized = base.titleSmallEmphasized.mono(),
+        bodyLargeEmphasized = base.bodyLargeEmphasized.mono(),
+        bodyMediumEmphasized = base.bodyMediumEmphasized.mono(),
+        bodySmallEmphasized = base.bodySmallEmphasized.mono(),
+        labelLargeEmphasized = base.labelLargeEmphasized.mono(),
+        labelMediumEmphasized = base.labelMediumEmphasized.mono(),
+        labelSmallEmphasized = base.labelSmallEmphasized.mono(),
     )
 }
 

@@ -69,4 +69,15 @@ class ThemeStyleTraitsTest {
         ThemeManager.syncStyleFromPreferences(ThemeStyle.DEFAULT)
         assertEquals(ThemeStyle.DEFAULT.traits, ThemeManager.traits)
     }
+
+    @Test
+    fun `HUD shares Retro's geometry and none of its CRT voice`() {
+        assertEquals(ThemeStyle.RETRO.traits, ThemeStyle.HUD.traits)
+        ThemeManager.syncStyleFromPreferences(ThemeStyle.HUD)
+        for (mode in listOf(ThemeMode.DARK, ThemeMode.LIGHT, ThemeMode.SYSTEM)) {
+            ThemeManager.syncFromPreferences(mode)
+            assertFalse(ThemeManager.isRetro, "isRetro must be false under HUD in $mode")
+            assertTrue(ThemeManager.isHud, "isHud must be true under HUD in $mode")
+        }
+    }
 }

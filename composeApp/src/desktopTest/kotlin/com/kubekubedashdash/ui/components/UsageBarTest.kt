@@ -183,6 +183,17 @@ class UsageBarTest {
     }
 
     @Test
+    fun `HUD draws ten cells`() = runSkikoComposeUiTest(size = HostSize, density = Density(1f)) {
+        val map = showBar(ThemeStyle.HUD, fraction = 0.5f)
+        // Cells span [floor(i * 10.1), floor((i + 1) * 10.1) - 1): cell 0 is [0, 9), cell 1 starts at 10.
+        map.assertColor(5, 10, Fill)
+        map.assertColor(45, 10, Fill)
+        map.assertColor(55, 10, Track)
+        map.assertColor(9, 10, Backdrop)
+        map.assertColor(95, 10, Track)
+    }
+
+    @Test
     fun `Retro lights one cell for a small value`() = runSkikoComposeUiTest(size = HostSize, density = Density(1f)) {
         val map = showBar(ThemeStyle.RETRO, fraction = 0.02f)
         map.assertColor(5, 10, Fill)
