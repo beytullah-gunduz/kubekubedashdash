@@ -79,6 +79,7 @@ import com.kubekubedashdash.ui.crt.rememberCrtRefreshBar
 import com.kubekubedashdash.ui.crt.rememberCrtScreenPowerOn
 import com.kubekubedashdash.ui.feedback.LocalActionFeedback
 import com.kubekubedashdash.ui.feedback.UndoAction
+import com.kubekubedashdash.ui.hud.hudDotGrid
 import com.kubekubedashdash.ui.modals.ClusterSelectorModal
 import com.kubekubedashdash.ui.modals.EksDiscoveryModal
 import com.kubekubedashdash.ui.modals.GkeDiscoveryModal
@@ -707,7 +708,7 @@ fun App(
                     }
                 } else {
                     Column(
-                        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).hudDotGrid(),
                     ) {
                         windowTitleBar()
 

@@ -51,6 +51,7 @@ import com.kubekubedashdash.ui.components.BusyIndicator
 import com.kubekubedashdash.ui.components.HalfCircularUsageIndicator
 import com.kubekubedashdash.ui.components.PodStatusBar
 import com.kubekubedashdash.ui.components.UsageHistoryBar
+import com.kubekubedashdash.ui.hud.hudTitleRule
 import com.kubekubedashdash.util.formatCpuCores
 import com.kubekubedashdash.util.formatMemorySize
 import org.jetbrains.compose.resources.painterResource
@@ -102,7 +103,9 @@ fun ClusterUsageStatistics(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggle)
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                    .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 7.dp)
+                    .hudTitleRule(enabled = expanded)
+                    .padding(bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
