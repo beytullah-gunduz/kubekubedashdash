@@ -45,7 +45,7 @@ fun UsageBar(
     trackColor: Color = KdSurfaceVariant.copy(alpha = 0.4f),
 ) {
     val filled = fraction?.takeUnless { it.isNaN() }?.coerceIn(0f, 1f)
-    if (ThemeManager.isRetro) {
+    if (ThemeManager.traits.segmentedMeters) {
         Spacer(
             modifier
                 .then(if (filled != null) Modifier.progressSemantics(filled) else Modifier)

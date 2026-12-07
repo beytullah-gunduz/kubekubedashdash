@@ -347,7 +347,7 @@ fun TimeSeriesChart(
                             else -> size.width * progress
                         }
 
-                        val strokeJoin = if (ThemeManager.isRetro) StrokeJoin.Miter else StrokeJoin.Round
+                        val strokeJoin = if (ThemeManager.traits.flatStrokes) StrokeJoin.Miter else StrokeJoin.Round
                         val mutedStyle = Stroke(width = 1.dp.toPx(), cap = kdStrokeCap, join = strokeJoin)
                         fun drawMutedSeries() {
                             mutedDrawn.forEachIndexed { index, s ->
@@ -361,7 +361,7 @@ fun TimeSeriesChart(
                             }
                         }
 
-                        val filled = series.size == 1 && !ThemeManager.isRetro
+                        val filled = series.size == 1 && !ThemeManager.traits.flatStrokes
                         val lineStyle = Stroke(width = 2.dp.toPx(), cap = kdStrokeCap, join = strokeJoin)
                         fun drawColouredSeries() {
                             drawn.forEachIndexed { index, s ->

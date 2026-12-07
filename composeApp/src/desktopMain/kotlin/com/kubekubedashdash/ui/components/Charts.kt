@@ -122,7 +122,7 @@ fun HalfCircularUsageIndicator(
     )
     val level = usageLevel(clamped)
     val gaugeColor = level.color()
-    val retro = ThemeManager.isRetro
+    val segmented = ThemeManager.traits.segmentedMeters
 
     Column(
         modifier = modifier,
@@ -139,7 +139,7 @@ fun HalfCircularUsageIndicator(
                 val arcSize = Size(arcDiameter, arcDiameter)
                 val topLeft = Offset(pad, pad)
 
-                if (retro) {
+                if (segmented) {
                     val lit = gaugeSegments(clamped)
                     val step = 180f / GAUGE_SEGMENTS
                     for (index in 0 until GAUGE_SEGMENTS) {

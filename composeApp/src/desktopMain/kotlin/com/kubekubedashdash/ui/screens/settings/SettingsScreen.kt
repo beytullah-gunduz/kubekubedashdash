@@ -685,14 +685,14 @@ fun SettingsScreen(
                                         label = "Dark",
                                         selected = viewModel.themeMode == ThemeMode.DARK,
                                         primaryColors = previewColorsFor(viewModel.themeStyle, viewModel.themePalette, dark = true),
-                                        squared = ThemeManager.isRetro,
+                                        squared = ThemeManager.traits.squareCorners,
                                         onClick = { viewModel.setThemeMode(ThemeMode.DARK) },
                                     )
                                     ThemePreviewCard(
                                         label = "Light",
                                         selected = viewModel.themeMode == ThemeMode.LIGHT,
                                         primaryColors = previewColorsFor(viewModel.themeStyle, viewModel.themePalette, dark = false),
-                                        squared = ThemeManager.isRetro,
+                                        squared = ThemeManager.traits.squareCorners,
                                         onClick = { viewModel.setThemeMode(ThemeMode.LIGHT) },
                                     )
                                     ThemePreviewCard(
@@ -700,7 +700,7 @@ fun SettingsScreen(
                                         selected = viewModel.themeMode == ThemeMode.SYSTEM,
                                         primaryColors = previewColorsFor(viewModel.themeStyle, viewModel.themePalette, dark = true),
                                         secondaryColors = previewColorsFor(viewModel.themeStyle, viewModel.themePalette, dark = false),
-                                        squared = ThemeManager.isRetro,
+                                        squared = ThemeManager.traits.squareCorners,
                                         onClick = { viewModel.setThemeMode(ThemeMode.SYSTEM) },
                                     )
                                 }
@@ -730,7 +730,7 @@ fun SettingsScreen(
                                         selected = viewModel.themeStyle == ThemeStyle.RETRO,
                                         primaryColors = previewColorsFor(ThemeStyle.RETRO, viewModel.themePalette, dark = currentModeIsDark),
                                         secondaryColors = if (currentModeIsSystem) previewColorsFor(ThemeStyle.RETRO, viewModel.themePalette, dark = false) else null,
-                                        squared = true,
+                                        squared = ThemeStyle.RETRO.traits.squareCorners,
                                         onClick = { viewModel.setThemeStyle(ThemeStyle.RETRO) },
                                     )
                                 }
@@ -762,7 +762,7 @@ fun SettingsScreen(
                                             selected = viewModel.themePalette == palette,
                                             primaryColors = previewColorsFor(viewModel.themeStyle, palette, dark = currentModeIsDark),
                                             secondaryColors = if (currentModeIsSystem) previewColorsFor(viewModel.themeStyle, palette, dark = false) else null,
-                                            squared = ThemeManager.isRetro,
+                                            squared = ThemeManager.traits.squareCorners,
                                             onClick = { viewModel.setThemePalette(palette) },
                                         )
                                     }

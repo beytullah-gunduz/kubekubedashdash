@@ -304,7 +304,7 @@ fun ResourceDetailPanel(
                                 )
                             } else if (tab.badgeCount != null && tab.badgeCount > 0) {
                                 Spacer(Modifier.width(4.dp))
-                                if (ThemeManager.isRetro) {
+                                if (ThemeManager.traits.squareCorners) {
                                     // M3's Badge is always a circle (BadgeTokens.LargeShape =
                                     // CornerFull); Retro gets a square pill in the same colours (D24).
                                     Surface(color = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError) {

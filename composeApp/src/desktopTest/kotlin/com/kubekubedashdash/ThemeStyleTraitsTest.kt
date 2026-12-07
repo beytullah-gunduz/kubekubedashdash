@@ -1,0 +1,72 @@
+package com.kubekubedashdash
+
+import com.kubekubedashdash.util.SystemDirectories
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * [KdStyleTraits] per [ThemeStyle], and [ThemeManager.traits] following the active style. Every switch
+ * goes through `sync*`, never a `set*`, so nothing here ever persists; the manager's prior mode, style
+ * and palette are restored after each case.
+ */
+class ThemeStyleTraitsTest {
+
+    private lateinit var originalStyle: ThemeStyle
+    private lateinit var originalPalette: ThemePalette
+    private lateinit var originalMode: ThemeMode
+    private var originalDark = true
+
+    @BeforeTest
+    fun setUp() {
+        assertTrue(
+            SystemDirectories.dataDirectory.contains("test-data"),
+            "refusing to run against a data directory that is not the Gradle test-data directory",
+        )
+        originalStyle = ThemeManager.style
+        originalPalette = ThemeManager.palette
+        originalMode = ThemeManager.mode
+        originalDark = ThemeManager.isDarkTheme
+    }
+
+    @AfterTest
+    fun restore() {
+        ThemeManager.syncPaletteFromPreferences(originalPalette)
+        ThemeManager.syncStyleFromPreferences(originalStyle)
+        // syncFromPreferences(SYSTEM) leaves the dark flag where the last explicit
+        // mode put it, so restore the flag first through the matching explicit mode.
+        ThemeManager.syncFromPreferences(if (originalDark) ThemeMode.DARK else ThemeMode.LIGHT)
+        ThemeManager.syncFromPreferences(originalMode)
+    }
+
+    @Test
+    fun `DEFAULT has every trait off`() {
+        val t = ThemeStyle.DEFAULT.traits
+        assertFalse(t.squareCorners)
+        assertFalse(t.flatStrokes)
+        assertFalse(t.capsChrome)
+        assertFalse(t.segmentedMeters)
+        assertFalse(t.hairlinePanes)
+    }
+
+    @Test
+    fun `RETRO has every trait on`() {
+        val t = ThemeStyle.RETRO.traits
+        assertTrue(t.squareCorners)
+        assertTrue(t.flatStrokes)
+        assertTrue(t.capsChrome)
+        assertTrue(t.segmentedMeters)
+        assertTrue(t.hairlinePanes)
+    }
+
+    @Test
+    fun `the manager's traits follow the style`() {
+        ThemeManager.syncStyleFromPreferences(ThemeStyle.RETRO)
+        assertEquals(ThemeStyle.RETRO.traits, ThemeManager.traits)
+        ThemeManager.syncStyleFromPreferences(ThemeStyle.DEFAULT)
+        assertEquals(ThemeStyle.DEFAULT.traits, ThemeManager.traits)
+    }
+}

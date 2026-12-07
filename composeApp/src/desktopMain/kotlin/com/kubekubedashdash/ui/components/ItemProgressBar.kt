@@ -42,7 +42,7 @@ fun ItemProgressBar(
     color: Color = ProgressIndicatorDefaults.linearColor,
 ) {
     val fraction = itemFraction(done, total)
-    if (ThemeManager.isRetro) {
+    if (ThemeManager.traits.segmentedMeters) {
         val track = KdBorder
         Spacer(
             modifier

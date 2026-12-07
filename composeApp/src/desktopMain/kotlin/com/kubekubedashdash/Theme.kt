@@ -60,11 +60,47 @@ import org.jetbrains.compose.resources.Font
 enum class ThemeMode { LIGHT, DARK, SYSTEM }
 
 /**
+ * What a style changes besides colours and fonts. Call sites read these, not the style's identity, so a
+ * style can share Retro's geometry without its CRT voice ([ThemeManager.isRetro]).
+ */
+data class KdStyleTraits(
+    /** Every corner token is square; full rounds become squares. */
+    val squareCorners: Boolean,
+    /** Butt caps and miter joins on strokes; no area fill under a single chart series. */
+    val flatStrokes: Boolean,
+    /** Fixed chrome (column headers, section labels) in caps. */
+    val capsChrome: Boolean,
+    /** Usage bars, item progress and the half gauge draw as discrete segments, without easing. */
+    val segmentedMeters: Boolean,
+    /** A floating pane (the overlay detail sheet) gets a 1 dp outline instead of a drop shadow. */
+    val hairlinePanes: Boolean,
+)
+
+/**
  * Orthogonal to [ThemeMode] (D1): Retro layers a pixel-chrome, squared-corner,
  * CRT-motion look on top of whichever mode is active — Dark, Light or System
  * keep choosing the palette; this chooses the voice.
  */
-enum class ThemeStyle { DEFAULT, RETRO }
+enum class ThemeStyle(val traits: KdStyleTraits) {
+    DEFAULT(
+        KdStyleTraits(
+            squareCorners = false,
+            flatStrokes = false,
+            capsChrome = false,
+            segmentedMeters = false,
+            hairlinePanes = false,
+        ),
+    ),
+    RETRO(
+        KdStyleTraits(
+            squareCorners = true,
+            flatStrokes = true,
+            capsChrome = true,
+            segmentedMeters = true,
+            hairlinePanes = true,
+        ),
+    ),
+}
 
 /**
  * Orthogonal to [ThemeMode] and [ThemeStyle] (D1): which colours. STYLE is "the style's own
@@ -113,8 +149,11 @@ object ThemeManager {
     /** Orthogonal to [mode] (D1) — see [ThemeStyle]. */
     val style: ThemeStyle get() = _style
 
-    /** True only for [ThemeStyle.RETRO], independent of [mode]. */
+    /** True only for [ThemeStyle.RETRO]: the CRT voice (pixel fonts, stepped motion, scanlines). Geometry reads [traits]. */
     val isRetro: Boolean get() = _style == ThemeStyle.RETRO
+
+    /** The active style's geometry — see [KdStyleTraits]. */
+    val traits: KdStyleTraits get() = _style.traits
 
     /** Orthogonal to [mode] and [style] (D1) — see [ThemePalette]. */
     val palette: ThemePalette get() = _palette
@@ -530,7 +569,7 @@ val LocalSystemDensity = staticCompositionLocalOf<Density> { error("no system de
 
 // All eight shape slots squared (D5). The 8-slot primary constructor is
 // material3 1.12.0-alpha03 Shapes.kt:81-90.
-private val RetroShapes = Shapes(
+private val SquareShapes = Shapes(
     extraSmall = RoundedCornerShape(0.dp),
     small = RoundedCornerShape(0.dp),
     medium = RoundedCornerShape(0.dp),
@@ -546,23 +585,23 @@ private val RetroShapes = Shapes(
 private val DefaultShapes = Shapes()
 
 /** Squares in Retro (D5's corner sweep, WS2); a plain [RoundedCornerShape] of this radius in Default. */
-val Dp.kdCorner: RoundedCornerShape get() = RoundedCornerShape(if (ThemeManager.isRetro) 0.dp else this)
+val Dp.kdCorner: RoundedCornerShape get() = RoundedCornerShape(if (ThemeManager.traits.squareCorners) 0.dp else this)
 
 /** [kdCorner] with a radius per corner: these radii in Default, square in Retro. */
 fun kdCorners(topStart: Dp = 0.dp, topEnd: Dp = 0.dp, bottomEnd: Dp = 0.dp, bottomStart: Dp = 0.dp): RoundedCornerShape {
-    if (ThemeManager.isRetro) return RoundedCornerShape(0.dp)
+    if (ThemeManager.traits.squareCorners) return RoundedCornerShape(0.dp)
     return RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)
 }
 
 /** A `drawRoundRect` corner: [radius] in Default, square in Retro. */
 fun Density.kdCornerRadius(radius: Dp): CornerRadius {
-    if (ThemeManager.isRetro) return CornerRadius.Zero
+    if (ThemeManager.traits.squareCorners) return CornerRadius.Zero
     return CornerRadius(radius.toPx())
 }
 
 /** A filled dot of [radius] px at [center]: a circle in Default, a square of side 2 × [radius] in Retro. */
 fun DrawScope.drawKdDot(color: Color, radius: Float, center: Offset) {
-    if (ThemeManager.isRetro) {
+    if (ThemeManager.traits.squareCorners) {
         drawRect(color, topLeft = Offset(center.x - radius, center.y - radius), size = Size(radius * 2f, radius * 2f))
     } else {
         drawCircle(color, radius, center)
@@ -583,17 +622,17 @@ fun Dp.orCompact(compact: Dp): Dp = if (ThemeManager.isCompact) compact else thi
  * (Shapes.fromToken, material3 1.12.0-alpha03 Shapes.kt:379), so passing this is value-identical
  * in Default. A [CornerBasedShape] (0 dp corners in Retro) so the APIs that need one take it.
  */
-val kdRoundShape: CornerBasedShape get() = if (ThemeManager.isRetro) RoundedCornerShape(0.dp) else CircleShape
+val kdRoundShape: CornerBasedShape get() = if (ThemeManager.traits.squareCorners) RoundedCornerShape(0.dp) else CircleShape
 
 /**
  * Line-end cap for charts and progress indicators (D24): flat in Retro, round in Default —
  * M3's own default for every progress indicator (ProgressIndicatorDefaults, material3
  * 1.12.0-alpha03 ProgressIndicator.kt:849-855), so Default call sites are value-identical.
  */
-val kdStrokeCap: StrokeCap get() = if (ThemeManager.isRetro) StrokeCap.Butt else StrokeCap.Round
+val kdStrokeCap: StrokeCap get() = if (ThemeManager.traits.flatStrokes) StrokeCap.Butt else StrokeCap.Round
 
 /** Fixed chrome in caps in Retro, like the column headers (D19, D24); unchanged in Default. */
-fun String.retroCaps(): String = if (ThemeManager.isRetro) uppercase() else this
+fun String.retroCaps(): String = if (ThemeManager.traits.capsChrome) uppercase() else this
 
 @Composable
 fun KubeDashTheme(content: @Composable () -> Unit) {
@@ -655,7 +694,7 @@ fun KubeDashTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = colorScheme,
         typography = typography,
-        shapes = if (ThemeManager.isRetro) RetroShapes else DefaultShapes,
+        shapes = if (ThemeManager.traits.squareCorners) SquareShapes else DefaultShapes,
     ) {
         // UI zoom: scale density (not fontScale) so dp and sp grow together —
         // a true zoom that makes the hard-coded sp literals in the log/YAML
