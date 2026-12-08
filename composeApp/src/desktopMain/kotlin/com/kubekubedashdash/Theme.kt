@@ -60,9 +60,22 @@ import org.jetbrains.compose.resources.Font
 
 enum class ThemeMode { LIGHT, DARK, SYSTEM }
 
+/** How the Overview usage gauge is drawn. */
+enum class KdGaugeShape {
+    /** A smooth half arc that eases to its value. */
+    ARC,
+
+    /** A half ring of discrete segments, without easing. */
+    SEGMENTED_HALF,
+
+    /** A full ring of discrete segments from 12 o'clock, without easing. */
+    SEGMENTED_RING,
+}
+
 /**
  * What a style changes besides colours and fonts. Call sites read these, not the style's identity, so a
- * style can share Retro's geometry without its CRT voice ([ThemeManager.isRetro]).
+ * style can share Retro's geometry without its CRT voice ([ThemeManager.isRetro]), and a new style is
+ * one more entry here, not one more branch at each call site.
  */
 data class KdStyleTraits(
     /** Every corner token is square; full rounds become squares. */
@@ -71,10 +84,18 @@ data class KdStyleTraits(
     val flatStrokes: Boolean,
     /** Fixed chrome (column headers, section labels) in caps. */
     val capsChrome: Boolean,
-    /** Usage bars, item progress and the half gauge draw as discrete segments, without easing. */
+    /** Usage bars and item progress draw as discrete segments, without easing. */
     val segmentedMeters: Boolean,
     /** A floating pane (the overlay detail sheet) gets a 1 dp outline instead of a drop shadow. */
     val hairlinePanes: Boolean,
+    /** The Overview usage gauge. */
+    val gauge: KdGaugeShape,
+    /** Menus take the variant surface and a hairline: for a style whose surface sits one small step from the page. */
+    val outlinedMenus: Boolean,
+    /** Card titles sit on a marked rule (a start marker and an end tick) instead of a plain divider. */
+    val ruledTitles: Boolean,
+    /** A static dot grid behind the page. */
+    val dotGrid: Boolean,
 )
 
 /**
@@ -92,6 +113,10 @@ enum class ThemeStyle(val label: String, val traits: KdStyleTraits) {
             capsChrome = false,
             segmentedMeters = false,
             hairlinePanes = false,
+            gauge = KdGaugeShape.ARC,
+            outlinedMenus = false,
+            ruledTitles = false,
+            dotGrid = false,
         ),
     ),
     RETRO(
@@ -102,6 +127,10 @@ enum class ThemeStyle(val label: String, val traits: KdStyleTraits) {
             capsChrome = true,
             segmentedMeters = true,
             hairlinePanes = true,
+            gauge = KdGaugeShape.SEGMENTED_HALF,
+            outlinedMenus = false,
+            ruledTitles = false,
+            dotGrid = false,
         ),
     ),
     HUD(
@@ -112,6 +141,10 @@ enum class ThemeStyle(val label: String, val traits: KdStyleTraits) {
             capsChrome = true,
             segmentedMeters = true,
             hairlinePanes = true,
+            gauge = KdGaugeShape.SEGMENTED_RING,
+            outlinedMenus = true,
+            ruledTitles = true,
+            dotGrid = true,
         ),
     ),
 }
@@ -166,10 +199,7 @@ object ThemeManager {
     /** True only for [ThemeStyle.RETRO]: the CRT voice (pixel fonts, stepped motion, scanlines). Geometry reads [traits]. */
     val isRetro: Boolean get() = _style == ThemeStyle.RETRO
 
-    /** True only for [ThemeStyle.HUD]: its fonts and its static drawings (grid, title rules, ring). Geometry reads [traits]. */
-    val isHud: Boolean get() = _style == ThemeStyle.HUD
-
-    /** The active style's geometry — see [KdStyleTraits]. */
+    /** What the active style draws differently — see [KdStyleTraits]. */
     val traits: KdStyleTraits get() = _style.traits
 
     /** Orthogonal to [mode] and [style] (D1) — see [ThemePalette]. */
@@ -538,42 +568,55 @@ private fun appTypography(sans: FontFamily): Typography = Typography(
 @Composable
 internal fun kdTypography(): Typography {
     val base = appTypography(sans = kdSansFamily())
-    if (ThemeManager.isHud) return hudTypography(base)
-    if (!ThemeManager.isRetro) return base
+    return when (ThemeManager.style) {
+        ThemeStyle.DEFAULT -> base
+        ThemeStyle.RETRO -> retroTypography(base)
+        ThemeStyle.HUD -> hudTypography(base)
+    }
+}
+
+/** Every slot of this typography through [transform]: the one place that lists the 30 slots. */
+private fun Typography.mapSlots(transform: (TextStyle) -> TextStyle): Typography = copy(
+    displayLarge = transform(displayLarge),
+    displayMedium = transform(displayMedium),
+    displaySmall = transform(displaySmall),
+    headlineLarge = transform(headlineLarge),
+    headlineMedium = transform(headlineMedium),
+    headlineSmall = transform(headlineSmall),
+    titleLarge = transform(titleLarge),
+    titleMedium = transform(titleMedium),
+    titleSmall = transform(titleSmall),
+    bodyLarge = transform(bodyLarge),
+    bodyMedium = transform(bodyMedium),
+    bodySmall = transform(bodySmall),
+    labelLarge = transform(labelLarge),
+    labelMedium = transform(labelMedium),
+    labelSmall = transform(labelSmall),
+    displayLargeEmphasized = transform(displayLargeEmphasized),
+    displayMediumEmphasized = transform(displayMediumEmphasized),
+    displaySmallEmphasized = transform(displaySmallEmphasized),
+    headlineLargeEmphasized = transform(headlineLargeEmphasized),
+    headlineMediumEmphasized = transform(headlineMediumEmphasized),
+    headlineSmallEmphasized = transform(headlineSmallEmphasized),
+    titleLargeEmphasized = transform(titleLargeEmphasized),
+    titleMediumEmphasized = transform(titleMediumEmphasized),
+    titleSmallEmphasized = transform(titleSmallEmphasized),
+    bodyLargeEmphasized = transform(bodyLargeEmphasized),
+    bodyMediumEmphasized = transform(bodyMediumEmphasized),
+    bodySmallEmphasized = transform(bodySmallEmphasized),
+    labelLargeEmphasized = transform(labelLargeEmphasized),
+    labelMediumEmphasized = transform(labelMediumEmphasized),
+    labelSmallEmphasized = transform(labelSmallEmphasized),
+)
+
+@Composable
+private fun retroTypography(base: Typography): Typography {
     val readingFace = kdRetroFamily()
     val pixel = kdPixelFamily()
-    fun TextStyle.reading() = copy(fontFamily = readingFace, fontSynthesis = FontSynthesis.None)
-    return base.copy(
-        displayLarge = base.displayLarge.reading(),
-        displayMedium = base.displayMedium.reading(),
-        displaySmall = base.displaySmall.reading(),
-        headlineLarge = base.headlineLarge.copy(fontFamily = pixel, fontSize = 20.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp, fontSynthesis = FontSynthesis.None),
-        headlineMedium = base.headlineMedium.copy(fontFamily = pixel, fontSize = 16.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp, fontSynthesis = FontSynthesis.None),
-        headlineSmall = base.headlineSmall.reading(),
-        titleLarge = base.titleLarge.reading(),
-        titleMedium = base.titleMedium.reading(),
-        titleSmall = base.titleSmall.reading(),
-        bodyLarge = base.bodyLarge.reading(),
-        bodyMedium = base.bodyMedium.reading(),
-        bodySmall = base.bodySmall.reading(),
-        labelLarge = base.labelLarge.reading(),
-        labelMedium = base.labelMedium.reading(),
-        labelSmall = base.labelSmall.reading(),
-        displayLargeEmphasized = base.displayLargeEmphasized.reading(),
-        displayMediumEmphasized = base.displayMediumEmphasized.reading(),
-        displaySmallEmphasized = base.displaySmallEmphasized.reading(),
-        headlineLargeEmphasized = base.headlineLargeEmphasized.reading(),
-        headlineMediumEmphasized = base.headlineMediumEmphasized.reading(),
-        headlineSmallEmphasized = base.headlineSmallEmphasized.reading(),
-        titleLargeEmphasized = base.titleLargeEmphasized.reading(),
-        titleMediumEmphasized = base.titleMediumEmphasized.reading(),
-        titleSmallEmphasized = base.titleSmallEmphasized.reading(),
-        bodyLargeEmphasized = base.bodyLargeEmphasized.reading(),
-        bodyMediumEmphasized = base.bodyMediumEmphasized.reading(),
-        bodySmallEmphasized = base.bodySmallEmphasized.reading(),
-        labelLargeEmphasized = base.labelLargeEmphasized.reading(),
-        labelMediumEmphasized = base.labelMediumEmphasized.reading(),
-        labelSmallEmphasized = base.labelSmallEmphasized.reading(),
+    fun TextStyle.pixel(size: TextUnit) = copy(fontFamily = pixel, fontSize = size, fontWeight = FontWeight.Normal, letterSpacing = 0.sp, fontSynthesis = FontSynthesis.None)
+    return base.mapSlots { it.copy(fontFamily = readingFace, fontSynthesis = FontSynthesis.None) }.copy(
+        headlineLarge = base.headlineLarge.pixel(20.sp),
+        headlineMedium = base.headlineMedium.pixel(16.sp),
     )
 }
 
@@ -585,37 +628,11 @@ internal fun kdTypography(): Typography {
 private fun hudTypography(base: Typography): Typography {
     val mono = kdJetBrainsMonoFamily()
     fun TextStyle.mono(tracking: TextUnit = 0.sp) = copy(fontFamily = mono, fontWeight = FontWeight.Normal, fontSynthesis = FontSynthesis.None, letterSpacing = tracking)
-    return base.copy(
-        displayLarge = base.displayLarge.mono(),
-        displayMedium = base.displayMedium.mono(),
-        displaySmall = base.displaySmall.mono(),
+    return base.mapSlots { it.mono() }.copy(
         headlineLarge = base.headlineLarge.mono(1.5.sp),
         headlineMedium = base.headlineMedium.mono(1.5.sp),
-        headlineSmall = base.headlineSmall.mono(),
-        titleLarge = base.titleLarge.mono(),
-        titleMedium = base.titleMedium.mono(),
-        titleSmall = base.titleSmall.mono(),
-        bodyLarge = base.bodyLarge.mono(),
-        bodyMedium = base.bodyMedium.mono(),
-        bodySmall = base.bodySmall.mono(),
-        labelLarge = base.labelLarge.mono(),
         labelMedium = base.labelMedium.mono(1.sp),
         labelSmall = base.labelSmall.mono(1.sp),
-        displayLargeEmphasized = base.displayLargeEmphasized.mono(),
-        displayMediumEmphasized = base.displayMediumEmphasized.mono(),
-        displaySmallEmphasized = base.displaySmallEmphasized.mono(),
-        headlineLargeEmphasized = base.headlineLargeEmphasized.mono(),
-        headlineMediumEmphasized = base.headlineMediumEmphasized.mono(),
-        headlineSmallEmphasized = base.headlineSmallEmphasized.mono(),
-        titleLargeEmphasized = base.titleLargeEmphasized.mono(),
-        titleMediumEmphasized = base.titleMediumEmphasized.mono(),
-        titleSmallEmphasized = base.titleSmallEmphasized.mono(),
-        bodyLargeEmphasized = base.bodyLargeEmphasized.mono(),
-        bodyMediumEmphasized = base.bodyMediumEmphasized.mono(),
-        bodySmallEmphasized = base.bodySmallEmphasized.mono(),
-        labelLargeEmphasized = base.labelLargeEmphasized.mono(),
-        labelMediumEmphasized = base.labelMediumEmphasized.mono(),
-        labelSmallEmphasized = base.labelSmallEmphasized.mono(),
     )
 }
 
@@ -673,15 +690,14 @@ fun DrawScope.drawKdDot(color: Color, radius: Float, center: Offset) {
 val kdOutlineWidth: Dp get() = ThemeManager.spec.outlineWidth
 
 /**
- * Menu fill. HUD draws surface one small step from the page and its shadow is lost on the dark
- * field, so a menu on the default container has no visible edge there: HUD menus take the
- * variant surface instead.
+ * Fill of a menu whose own fill is [default]. Under [KdStyleTraits.outlinedMenus] the surface sits one
+ * small step from the page and a shadow is lost on the dark field, so a menu on [default] has no
+ * visible edge: it takes the variant surface instead.
  */
-val kdMenuContainer: Color
-    @Composable get() = if (ThemeManager.isHud) KdSurfaceVariant else MaterialTheme.colorScheme.surfaceContainer
+fun kdMenuFill(default: Color): Color = if (ThemeManager.traits.outlinedMenus) KdSurfaceVariant else default
 
-/** Menu hairline: HUD only (see [kdMenuContainer]); the other styles keep Material's borderless menu. */
-val kdMenuBorder: BorderStroke? get() = if (ThemeManager.isHud) BorderStroke(kdOutlineWidth, KdBorder) else null
+/** Menu hairline under [KdStyleTraits.outlinedMenus]; the other styles keep Material's borderless menu. */
+val kdMenuBorder: BorderStroke? get() = if (ThemeManager.traits.outlinedMenus) BorderStroke(kdOutlineWidth, KdBorder) else null
 
 /** This value in Comfortable, [compact] in Compact (D6). Reads ThemeManager state, so it recomposes on a switch. */
 fun Dp.orCompact(compact: Dp): Dp = if (ThemeManager.isCompact) compact else this
@@ -740,14 +756,14 @@ fun KubeDashTheme(content: @Composable () -> Unit) {
     // its own foundation colors and clashes with the Kd palette — give it
     // KdSurface / KdTextPrimary / KdHover so it visually matches the
     // dropdown we already use for the row's overflow `⋮` menu.
-    // HUD: the stock representation takes no border, so the right-click menu
-    // gets the same fill as kdMenuContainer, and a hover that shows on it.
-    val hud = ThemeManager.isHud
-    val contextMenuRepresentation = remember(ThemeManager.paletteKey, hud) {
+    // The stock representation takes no border, so an outlined-menu style
+    // gives it kdMenuFill alone, and a hover that shows on that fill.
+    val outlinedMenus = ThemeManager.traits.outlinedMenus
+    val contextMenuRepresentation = remember(ThemeManager.paletteKey, outlinedMenus) {
         DefaultContextMenuRepresentation(
-            backgroundColor = if (hud) KdSurfaceVariant else KdSurface,
+            backgroundColor = kdMenuFill(KdSurface),
             textColor = KdTextPrimary,
-            itemHoverColor = if (hud) KdSelected else KdHover,
+            itemHoverColor = if (outlinedMenus) KdSelected else KdHover,
         )
     }
     // Compose Desktop's default scrollbar is ~12% alpha and 8dp wide — close

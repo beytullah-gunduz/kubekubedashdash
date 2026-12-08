@@ -40,7 +40,7 @@ internal fun hudGridTile(stepPx: Int, dotPx: Int, color: Color): ImageBitmap = I
  * rebuilds the tile without a `remember` key.
  */
 fun Modifier.hudDotGrid(): Modifier = drawWithCache {
-    if (!ThemeManager.isHud) return@drawWithCache onDrawBehind {}
+    if (!ThemeManager.traits.dotGrid) return@drawWithCache onDrawBehind {}
     val step = HUD_GRID_STEP_DP.dp.toPx().roundToInt().coerceAtLeast(2)
     val dot = 1.dp.toPx().roundToInt().coerceAtLeast(1)
     val brush = ShaderBrush(
@@ -55,7 +55,7 @@ fun Modifier.hudDotGrid(): Modifier = drawWithCache {
  * Draws nothing in Default and Retro, or when [enabled] is false.
  */
 fun Modifier.hudTitleRule(enabled: Boolean = true): Modifier = drawWithCache {
-    if (!enabled || !ThemeManager.isHud) return@drawWithCache onDrawBehind {}
+    if (!enabled || !ThemeManager.traits.ruledTitles) return@drawWithCache onDrawBehind {}
     val line = KdBorder
     val marker = KdPrimary
     val stroke = maxOf(1f, floor(1.dp.toPx()))

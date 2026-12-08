@@ -50,16 +50,24 @@ class ThemeStyleTraitsTest {
         assertFalse(t.capsChrome)
         assertFalse(t.segmentedMeters)
         assertFalse(t.hairlinePanes)
+        assertEquals(KdGaugeShape.ARC, t.gauge)
+        assertFalse(t.outlinedMenus)
+        assertFalse(t.ruledTitles)
+        assertFalse(t.dotGrid)
     }
 
     @Test
-    fun `RETRO has every trait on`() {
+    fun `RETRO has every geometry trait on and none of HUD's drawings`() {
         val t = ThemeStyle.RETRO.traits
         assertTrue(t.squareCorners)
         assertTrue(t.flatStrokes)
         assertTrue(t.capsChrome)
         assertTrue(t.segmentedMeters)
         assertTrue(t.hairlinePanes)
+        assertEquals(KdGaugeShape.SEGMENTED_HALF, t.gauge)
+        assertFalse(t.outlinedMenus)
+        assertFalse(t.ruledTitles)
+        assertFalse(t.dotGrid)
     }
 
     @Test
@@ -72,20 +80,29 @@ class ThemeStyleTraitsTest {
 
     @Test
     fun `HUD shares Retro's geometry and none of its CRT voice`() {
-        assertEquals(ThemeStyle.RETRO.traits, ThemeStyle.HUD.traits)
+        val hud = ThemeStyle.HUD.traits
+        assertEquals(
+            ThemeStyle.RETRO.traits,
+            hud.copy(gauge = KdGaugeShape.SEGMENTED_HALF, outlinedMenus = false, ruledTitles = false, dotGrid = false),
+            "HUD differs from Retro only by its own drawings",
+        )
+        assertEquals(KdGaugeShape.SEGMENTED_RING, hud.gauge)
+        assertTrue(hud.outlinedMenus)
+        assertTrue(hud.ruledTitles)
+        assertTrue(hud.dotGrid)
         ThemeManager.syncStyleFromPreferences(ThemeStyle.HUD)
         for (mode in listOf(ThemeMode.DARK, ThemeMode.LIGHT, ThemeMode.SYSTEM)) {
             ThemeManager.syncFromPreferences(mode)
             assertFalse(ThemeManager.isRetro, "isRetro must be false under HUD in $mode")
-            assertTrue(ThemeManager.isHud, "isHud must be true under HUD in $mode")
         }
     }
 
     @Test
-    fun `only HUD gives menus a hairline`() {
+    fun `an outlined-menu style gives menus a hairline and the variant fill`() {
         for (style in ThemeStyle.entries) {
             ThemeManager.syncStyleFromPreferences(style)
-            assertEquals(style == ThemeStyle.HUD, kdMenuBorder != null, "menu border under $style")
+            assertEquals(style.traits.outlinedMenus, kdMenuBorder != null, "menu border under $style")
+            assertEquals(if (style.traits.outlinedMenus) KdSurfaceVariant else KdSurface, kdMenuFill(KdSurface), "menu fill under $style")
         }
     }
 

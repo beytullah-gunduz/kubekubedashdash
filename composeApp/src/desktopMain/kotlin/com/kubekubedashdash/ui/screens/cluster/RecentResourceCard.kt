@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,11 +24,9 @@ import com.kubekubedashdash.KdPrimary
 import com.kubekubedashdash.KdSurface
 import com.kubekubedashdash.KdTextPrimary
 import com.kubekubedashdash.KdTextSecondary
-import com.kubekubedashdash.ThemeManager
 import com.kubekubedashdash.kdCorner
 import com.kubekubedashdash.ui.components.BusyIndicator
-import com.kubekubedashdash.ui.hud.HUD_RULE_MARK
-import com.kubekubedashdash.ui.hud.hudTitleRule
+import com.kubekubedashdash.ui.components.CardTitleDivider
 import com.kubekubedashdash.ui.screens.cluster.viewmodel.CLUSTER_OVERVIEW_RECENT_LIMIT
 import com.kubekubedashdash.ui.screens.cluster.viewmodel.RecentSlice
 
@@ -56,15 +53,7 @@ internal fun <T> RecentResourceCard(
                 color = KdTextPrimary,
                 fontWeight = FontWeight.SemiBold,
             )
-            if (ThemeManager.isHud) {
-                Spacer(Modifier.padding(top = 10.dp, bottom = 10.dp).fillMaxWidth().height(HUD_RULE_MARK).hudTitleRule())
-            } else {
-                HorizontalDivider(
-                    modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
-                    color = KdBorder.copy(alpha = 0.6f),
-                    thickness = 1.dp,
-                )
-            }
+            CardTitleDivider(Modifier.padding(top = 10.dp, bottom = 10.dp))
             when {
                 slice.loading -> Box(
                     modifier = Modifier.fillMaxWidth().height(80.dp),

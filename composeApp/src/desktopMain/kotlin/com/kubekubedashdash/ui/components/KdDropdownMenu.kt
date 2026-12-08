@@ -2,13 +2,14 @@ package com.kubekubedashdash.ui.components
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import com.kubekubedashdash.kdMenuBorder
-import com.kubekubedashdash.kdMenuContainer
+import com.kubekubedashdash.kdMenuFill
 
 /**
  * The app's dropdown menu: Material's [DropdownMenu] with the fill and edge of the active style.
@@ -29,7 +30,7 @@ fun KdDropdownMenu(
         modifier = modifier,
         offset = offset,
         properties = properties,
-        containerColor = kdMenuContainer,
+        containerColor = kdMenuFill(MaterialTheme.colorScheme.surfaceContainer),
         border = kdMenuBorder,
         content = content,
     )
