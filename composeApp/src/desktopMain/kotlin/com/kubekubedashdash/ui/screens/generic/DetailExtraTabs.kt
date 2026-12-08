@@ -38,6 +38,7 @@ import com.kubekubedashdash.KdSurfaceVariant
 import com.kubekubedashdash.KdTextPrimary
 import com.kubekubedashdash.KdTextSecondary
 import com.kubekubedashdash.Screen
+import com.kubekubedashdash.chromeCaps
 import com.kubekubedashdash.kdCorner
 import com.kubekubedashdash.models.GenericResourceInfo
 import com.kubekubedashdash.models.PodInfo
@@ -48,7 +49,6 @@ import com.kubekubedashdash.resources.account_tree_filled
 import com.kubekubedashdash.resources.monitor_heart_filled
 import com.kubekubedashdash.resources.security_filled
 import com.kubekubedashdash.resources.settings_ethernet_filled
-import com.kubekubedashdash.retroCaps
 import com.kubekubedashdash.retroChrome
 import com.kubekubedashdash.services.metricshistory.ownedSparkRuns
 import com.kubekubedashdash.ui.components.BusyIndicator
@@ -255,7 +255,7 @@ private fun resourceQuotaUsageTab(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    "Resource Usage".retroCaps(),
+                    "Resource Usage".chromeCaps(),
                     style = MaterialTheme.typography.labelLarge.retroChrome(8.sp),
                     color = KdTextPrimary,
                 )
@@ -317,7 +317,7 @@ private fun policyRulesTab(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    "Policy Rules".retroCaps(),
+                    "Policy Rules".chromeCaps(),
                     style = MaterialTheme.typography.labelLarge.retroChrome(8.sp),
                     color = KdTextPrimary,
                 )
@@ -376,7 +376,7 @@ private fun roleBindingTab(
             ) {
                 // Role reference section
                 Text(
-                    "Role Reference".retroCaps(),
+                    "Role Reference".chromeCaps(),
                     style = MaterialTheme.typography.labelLarge.retroChrome(8.sp),
                     color = KdTextPrimary,
                 )
@@ -394,7 +394,7 @@ private fun roleBindingTab(
                 // Subjects section
                 if (d.subjects.isNotEmpty()) {
                     Text(
-                        "Subjects".retroCaps(),
+                        "Subjects".chromeCaps(),
                         style = MaterialTheme.typography.labelLarge.retroChrome(8.sp),
                         color = KdTextPrimary,
                     )
@@ -420,7 +420,7 @@ private fun roleBindingTab(
 
                 // Resolved permissions section
                 Text(
-                    "Resolved Permissions".retroCaps(),
+                    "Resolved Permissions".chromeCaps(),
                     style = MaterialTheme.typography.labelLarge.retroChrome(8.sp),
                     color = KdTextPrimary,
                 )
@@ -505,7 +505,7 @@ private fun endpointSliceTab(
             ) {
                 // ── Summary section ─────────────────────────────────────────
                 Text(
-                    "Summary".retroCaps(),
+                    "Summary".chromeCaps(),
                     style = MaterialTheme.typography.labelLarge.retroChrome(8.sp),
                     color = KdTextPrimary,
                 )
@@ -557,7 +557,7 @@ private fun endpointSliceTab(
                 // ── Endpoints section ───────────────────────────────────────
                 if (d.endpoints.isNotEmpty()) {
                     Text(
-                        "Endpoints".retroCaps(),
+                        "Endpoints".chromeCaps(),
                         style = MaterialTheme.typography.labelLarge.retroChrome(8.sp),
                         color = KdTextPrimary,
                     )
@@ -607,7 +607,7 @@ private fun endpointSliceTab(
                 // ── Ports section ───────────────────────────────────────────
                 if (d.ports.isNotEmpty()) {
                     Text(
-                        "Ports".retroCaps(),
+                        "Ports".chromeCaps(),
                         style = MaterialTheme.typography.labelLarge.retroChrome(8.sp),
                         color = KdTextPrimary,
                     )
@@ -661,7 +661,7 @@ private fun podsOverviewSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Pods".retroCaps(),
+                "Pods".chromeCaps(),
                 style = MaterialTheme.typography.labelLarge.retroChrome(8.sp),
                 color = KdTextPrimary,
                 fontWeight = FontWeight.SemiBold,

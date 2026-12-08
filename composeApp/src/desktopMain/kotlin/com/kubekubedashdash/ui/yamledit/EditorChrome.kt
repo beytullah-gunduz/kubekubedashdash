@@ -49,12 +49,12 @@ import com.kubekubedashdash.KdSurfaceVariant
 import com.kubekubedashdash.KdTextPrimary
 import com.kubekubedashdash.KdTextSecondary
 import com.kubekubedashdash.KdWarning
+import com.kubekubedashdash.chromeCaps
 import com.kubekubedashdash.kdCorner
 import com.kubekubedashdash.kdRoundShape
 import com.kubekubedashdash.resources.Res
 import com.kubekubedashdash.resources.keyboard_arrow_down_filled
 import com.kubekubedashdash.resources.keyboard_arrow_up_filled
-import com.kubekubedashdash.retroCaps
 import com.kubekubedashdash.ui.components.BusyIndicator
 import com.kubekubedashdash.ui.screens.YamlSearchField
 import com.kubekubedashdash.yamledit.EditProblem
@@ -89,7 +89,7 @@ internal fun EditorToolbarFrame(
         ) {
             Column(modifier = if (titleMaxWidth != null) Modifier.widthIn(max = titleMaxWidth) else Modifier.weight(1f)) {
                 Text(
-                    title.retroCaps(),
+                    title.chromeCaps(),
                     style = MaterialTheme.typography.labelLarge,
                     color = KdTextPrimary,
                     fontWeight = FontWeight.SemiBold,

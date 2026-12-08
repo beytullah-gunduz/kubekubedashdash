@@ -24,6 +24,7 @@ import com.kubekubedashdash.KdSurfaceVariant
 import com.kubekubedashdash.KdTextPrimary
 import com.kubekubedashdash.KdTextSecondary
 import com.kubekubedashdash.Screen
+import com.kubekubedashdash.chromeCaps
 import com.kubekubedashdash.data.repository.PreferenceRepository
 import com.kubekubedashdash.helm.HelmDecoded
 import com.kubekubedashdash.helm.HelmDriver
@@ -38,7 +39,6 @@ import com.kubekubedashdash.resources.account_tree_filled
 import com.kubekubedashdash.resources.code_filled
 import com.kubekubedashdash.resources.description_filled
 import com.kubekubedashdash.resources.schedule_filled
-import com.kubekubedashdash.retroCaps
 import com.kubekubedashdash.retroChrome
 import com.kubekubedashdash.ui.components.EMPTY_DASH
 import com.kubekubedashdash.ui.components.statusColor
@@ -157,7 +157,7 @@ internal fun HelmReleaseDetailPanel(
 private fun HelmNotesSection(detail: HelmReleaseDetail?, visibility: HelmVisibility, onReveal: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp.orCompact(10.dp))) {
         Text(
-            "NOTES".retroCaps(),
+            "NOTES".chromeCaps(),
             style = MaterialTheme.typography.labelLarge.retroChrome(8.sp),
             color = KdTextPrimary,
             fontWeight = FontWeight.SemiBold,

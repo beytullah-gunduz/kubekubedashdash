@@ -22,7 +22,6 @@ import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -528,7 +527,7 @@ private fun PodMuteMenu(
                 tint = KdTextSecondary,
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        KdDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             pods.forEach { pod ->
                 DropdownMenuItem(
                     text = {

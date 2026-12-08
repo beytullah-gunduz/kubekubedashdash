@@ -22,13 +22,12 @@ import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private val Backdrop = Color.White
 
 /**
- * [HalfCircularUsageIndicator] and its segment count, drawn at 1x density over a white backdrop. The
+ * [UsageGauge] and its segment count, drawn at 1x density over a white backdrop. The
  * gauge canvas is 96 x 56 px at the top-left of a 96 x 100 px host; the arc centre is (48, 48) and the
  * stroke centre radius 44.5 px, so segment `i` spans `[181.5 + 10i, 188.5 + 10i]` degrees (0 degrees at
  * 3 o'clock, clockwise). Default keeps one continuous arc; Retro draws 18 separate segments. Every switch
@@ -38,7 +37,7 @@ private val Backdrop = Color.White
  */
 @Suppress("DEPRECATION")
 @OptIn(ExperimentalTestApi::class)
-class HalfGaugeTest {
+class UsageGaugeTest {
 
     private lateinit var originalStyle: ThemeStyle
     private lateinit var originalPalette: ThemePalette
@@ -83,22 +82,13 @@ class HalfGaugeTest {
     }
 
     @Test
-    fun `gaugeSegments lights any non-zero value and caps at eighteen`() {
-        assertEquals(0, gaugeSegments(0f))
-        assertEquals(1, gaugeSegments(0.01f))
-        assertEquals(9, gaugeSegments(0.5f))
-        assertEquals(18, gaugeSegments(1f))
-        assertEquals(18, gaugeSegments(1.2f))
-    }
-
-    @Test
     fun `Retro lights half the segments at 50 percent`() = runSkikoComposeUiTest(size = Size(96f, 100f), density = Density(1f)) {
         pin(ThemeStyle.RETRO, ThemePalette.STYLE)
         val lit = usageLevel(0.5f).color()
         val track = KdSurfaceVariant
         setContent {
             Box(Modifier.size(96.dp, 100.dp).background(Backdrop)) {
-                HalfCircularUsageIndicator(0.5f, "CPU", "1", "2")
+                UsageGauge(0.5f, "CPU", "1", "2")
             }
         }
         waitForIdle()
@@ -110,13 +100,31 @@ class HalfGaugeTest {
     }
 
     @Test
+    fun `HUD lights the right half of the ring at 50 percent`() = runSkikoComposeUiTest(size = Size(96f, 140f), density = Density(1f)) {
+        pin(ThemeStyle.HUD, ThemePalette.STYLE)
+        val lit = usageLevel(0.5f).color()
+        val track = KdSurfaceVariant
+        setContent {
+            Box(Modifier.size(96.dp, 140.dp).background(Backdrop)) {
+                UsageGauge(0.5f, "CPU", "1", "2")
+            }
+        }
+        waitForIdle()
+        val map = captureToImage().toPixelMap()
+        map.assertColor(52, 4, lit)
+        map.assertColor(92, 52, lit)
+        map.assertColor(44, 4, track)
+        map.assertColor(4, 44, track)
+    }
+
+    @Test
     fun `Default keeps a continuous arc`() = runSkikoComposeUiTest(size = Size(96f, 100f), density = Density(1f)) {
         pin(ThemeStyle.DEFAULT, ThemePalette.STYLE)
         val lit = usageLevel(0.5f).color()
         val track = KdSurfaceVariant
         setContent {
             Box(Modifier.size(96.dp, 100.dp).background(Backdrop)) {
-                HalfCircularUsageIndicator(0.5f, "CPU", "1", "2")
+                UsageGauge(0.5f, "CPU", "1", "2")
             }
         }
         waitForIdle()

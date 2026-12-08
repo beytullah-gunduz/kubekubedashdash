@@ -66,7 +66,7 @@ fun BusyIndicator(
     if (ThemeManager.isRetro) {
         RetroBusyRing(modifier, color, highContrast = ThemeManager.palette == ThemePalette.HIGH_CONTRAST)
     } else {
-        CircularProgressIndicator(modifier, color, strokeWidth, strokeCap = kdStrokeCap) // kd-shape-exempt: Default-only delegate of BusyIndicator
+        CircularProgressIndicator(modifier, color, strokeWidth, strokeCap = kdStrokeCap) // kd-shape-exempt: Default and HUD delegate of BusyIndicator
     }
 }
 

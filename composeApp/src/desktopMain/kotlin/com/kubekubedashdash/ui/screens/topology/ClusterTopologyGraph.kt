@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -89,6 +88,7 @@ import com.kubekubedashdash.resources.rotate_right_filled
 import com.kubekubedashdash.resources.zoom_in_filled
 import com.kubekubedashdash.resources.zoom_out_filled
 import com.kubekubedashdash.screenshots.ScreenshotHooks
+import com.kubekubedashdash.ui.components.KdDropdownMenu
 import com.kubekubedashdash.ui.components.kindColor
 import com.kubekubedashdash.ui.screens.topology.viewmodel.ClusterTopologyViewModel
 import kotlinx.coroutines.flow.first
@@ -194,7 +194,7 @@ fun ClusterTopologyGraph(
                     )
                     Text(" ▾", style = MaterialTheme.typography.labelSmall, color = KdTextSecondary)
                 }
-                DropdownMenu(
+                KdDropdownMenu(
                     expanded = refreshMenuOpen,
                     onDismissRequest = { refreshMenuOpen = false },
                 ) {

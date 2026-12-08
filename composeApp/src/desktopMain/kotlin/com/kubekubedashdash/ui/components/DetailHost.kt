@@ -266,7 +266,7 @@ fun DetailHost(
                             .width(sheetWidth.dp)
                             .fillMaxHeight()
                             // Retro (D21): a hairline edge, not a soft Material shadow.
-                            .then(if (retro) Modifier.border(kdOutlineWidth, KdBorder) else Modifier.shadow(12.dp))
+                            .then(if (ThemeManager.traits.hairlinePanes) Modifier.border(kdOutlineWidth, KdBorder) else Modifier.shadow(12.dp))
                             .background(KdSurface)
                             .blockFallThrough(),
                     ) { detailWithControls() }

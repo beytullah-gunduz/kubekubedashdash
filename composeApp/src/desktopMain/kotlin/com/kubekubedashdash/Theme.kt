@@ -1,5 +1,6 @@
 package com.kubekubedashdash
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.DefaultContextMenuRepresentation
 import androidx.compose.foundation.LocalContextMenuRepresentation
 import androidx.compose.foundation.LocalScrollbarStyle
@@ -13,7 +14,6 @@ import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +33,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -59,16 +58,71 @@ import org.jetbrains.compose.resources.Font
 
 enum class ThemeMode { LIGHT, DARK, SYSTEM }
 
+/** How the Overview usage gauge is drawn. */
+enum class KdGaugeShape {
+    /** A smooth half arc that eases to its value. */
+    ARC,
+
+    /** A half ring of discrete segments, without easing. */
+    SEGMENTED_HALF,
+
+    /** A full ring of discrete segments from 12 o'clock, without easing. */
+    SEGMENTED_RING,
+}
+
+/**
+ * What a style changes besides colours and fonts. Call sites read these, not the style's identity, so a
+ * style can share Retro's geometry without its CRT voice ([ThemeManager.isRetro]), and a new style is
+ * one more entry here, not one more branch at each call site.
+ */
+data class KdStyleTraits(
+    /** Every corner token is square; full rounds become squares. */
+    val squareCorners: Boolean = false,
+    /** Butt caps and miter joins on strokes; no area fill under a single chart series. */
+    val flatStrokes: Boolean = false,
+    /** Fixed chrome (column headers, section labels) in caps. */
+    val capsChrome: Boolean = false,
+    /** Usage bars and item progress draw as discrete segments, without easing. */
+    val segmentedMeters: Boolean = false,
+    /** A floating pane (the overlay detail sheet) gets a 1 dp outline instead of a drop shadow. */
+    val hairlinePanes: Boolean = false,
+    /** The Overview usage gauge. */
+    val gauge: KdGaugeShape = KdGaugeShape.ARC,
+    /** Menus take the variant surface and a hairline: for a style whose surface sits one small step from the page. */
+    val outlinedMenus: Boolean = false,
+    /** Card titles sit on a marked rule (a start marker and an end tick) instead of a plain divider. */
+    val ruledTitles: Boolean = false,
+    /** A static dot grid behind the page. */
+    val dotGrid: Boolean = false,
+) {
+    companion object {
+        /** Retro's geometry: square, flat, capped, segmented, outlined panes. */
+        val Square = KdStyleTraits(
+            squareCorners = true,
+            flatStrokes = true,
+            capsChrome = true,
+            segmentedMeters = true,
+            hairlinePanes = true,
+            gauge = KdGaugeShape.SEGMENTED_HALF,
+        )
+    }
+}
+
 /**
  * Orthogonal to [ThemeMode] (D1): Retro layers a pixel-chrome, squared-corner,
  * CRT-motion look on top of whichever mode is active — Dark, Light or System
  * keep choosing the palette; this chooses the voice.
+ * HUD is a thin-line instrument look: Retro's geometry in a monospace face, with none of its CRT motion.
  */
-enum class ThemeStyle { DEFAULT, RETRO }
+enum class ThemeStyle(val label: String, val traits: KdStyleTraits) {
+    DEFAULT("Default", KdStyleTraits()),
+    RETRO("Retro", KdStyleTraits.Square),
+    HUD("HUD", KdStyleTraits.Square.copy(gauge = KdGaugeShape.SEGMENTED_RING, outlinedMenus = true, ruledTitles = true, dotGrid = true)),
+}
 
 /**
  * Orthogonal to [ThemeMode] and [ThemeStyle] (D1): which colours. STYLE is "the style's own
- * palette" — Default's under Default, Retro's under Retro. Every other entry swaps colours only;
+ * palette" — Default's under Default, Retro's under Retro, HUD's under HUD. Every other entry swaps colours only;
  * the style still owns fonts, corners and motion.
  */
 enum class ThemePalette(val label: String) {
@@ -113,8 +167,11 @@ object ThemeManager {
     /** Orthogonal to [mode] (D1) — see [ThemeStyle]. */
     val style: ThemeStyle get() = _style
 
-    /** True only for [ThemeStyle.RETRO], independent of [mode]. */
+    /** True only for [ThemeStyle.RETRO]: the CRT voice (pixel fonts, stepped motion, scanlines). Geometry reads [traits]. */
     val isRetro: Boolean get() = _style == ThemeStyle.RETRO
+
+    /** What the active style draws differently — see [KdStyleTraits]. */
+    val traits: KdStyleTraits get() = _style.traits
 
     /** Orthogonal to [mode] and [style] (D1) — see [ThemePalette]. */
     val palette: ThemePalette get() = _palette
@@ -292,11 +349,6 @@ val KdSyntaxComment: Color get() = ThemeManager.colors.syntaxComment
 val KdTerminalFg: Color get() = ThemeManager.colors.terminalFg
 val KdTerminalBg: Color get() = ThemeManager.colors.terminalBg
 
-// "tnum" = OpenType tabular-numerals feature. Forces digits to a fixed
-// advance width so columns of CPU / Memory / Pods / IPs / ports / ages
-// align across rows without ad-hoc Modifier.width(...) per cell.
-private const val TABULAR_NUMS = "\"tnum\" 1"
-
 /**
  * Bundled UI font: Inter (Regular / Medium / SemiBold). OFL 1.1, see
  * `composeResources/font/inter-LICENSE.txt`. Replaces the platform-default
@@ -391,135 +443,6 @@ fun TextStyle.retroChrome(size: TextUnit = TextUnit.Unspecified): TextStyle {
 }
 
 /**
- * The Default-style type scale over Inter. `fontFamily = sans` fills the 19 slots not set here
- * (display*, titleSmall, the 15 *Emphasized) from Material's type scale in Inter (retro TODO #11).
- */
-@Composable
-private fun appTypography(sans: FontFamily): Typography = Typography(
-    fontFamily = sans,
-    headlineLarge = TextStyle(
-        fontFamily = sans,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 28.sp,
-        lineHeight = 36.sp,
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = sans,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = sans,
-        fontWeight = FontWeight.Medium,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-    ),
-    titleLarge = TextStyle(
-        fontFamily = sans,
-        fontWeight = FontWeight.Medium,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = sans,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = sans,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        fontFeatureSettings = TABULAR_NUMS,
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = sans,
-        fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-        fontFeatureSettings = TABULAR_NUMS,
-    ),
-    bodySmall = TextStyle(
-        fontFamily = sans,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        fontFeatureSettings = TABULAR_NUMS,
-    ),
-    labelLarge = TextStyle(
-        fontFamily = sans,
-        fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-        fontFeatureSettings = TABULAR_NUMS,
-    ),
-    labelMedium = TextStyle(
-        fontFamily = sans,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        fontFeatureSettings = TABULAR_NUMS,
-    ),
-    labelSmall = TextStyle(
-        fontFamily = sans,
-        fontWeight = FontWeight.Medium,
-        fontSize = 10.sp,
-        lineHeight = 14.sp,
-        fontFeatureSettings = TABULAR_NUMS,
-    ),
-)
-
-/**
- * The app's typography for the current style. Default is exactly [appTypography] over Inter (D3).
- * Retro (D17): all 30 slots move to [kdRetroFamily] with font synthesis off, except
- * headlineLarge/Medium, which take the Sixtyfour chrome voice (D5). headlineSmall stays on the
- * reading face on purpose: ResourceDetail.kt renders a resource *name* in it. Sizes and line
- * heights are unchanged — the two faces share cap and x-height, so rows never shift.
- */
-@Composable
-internal fun kdTypography(): Typography {
-    val base = appTypography(sans = kdSansFamily())
-    if (!ThemeManager.isRetro) return base
-    val readingFace = kdRetroFamily()
-    val pixel = kdPixelFamily()
-    fun TextStyle.reading() = copy(fontFamily = readingFace, fontSynthesis = FontSynthesis.None)
-    return base.copy(
-        displayLarge = base.displayLarge.reading(),
-        displayMedium = base.displayMedium.reading(),
-        displaySmall = base.displaySmall.reading(),
-        headlineLarge = base.headlineLarge.copy(fontFamily = pixel, fontSize = 20.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp, fontSynthesis = FontSynthesis.None),
-        headlineMedium = base.headlineMedium.copy(fontFamily = pixel, fontSize = 16.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp, fontSynthesis = FontSynthesis.None),
-        headlineSmall = base.headlineSmall.reading(),
-        titleLarge = base.titleLarge.reading(),
-        titleMedium = base.titleMedium.reading(),
-        titleSmall = base.titleSmall.reading(),
-        bodyLarge = base.bodyLarge.reading(),
-        bodyMedium = base.bodyMedium.reading(),
-        bodySmall = base.bodySmall.reading(),
-        labelLarge = base.labelLarge.reading(),
-        labelMedium = base.labelMedium.reading(),
-        labelSmall = base.labelSmall.reading(),
-        displayLargeEmphasized = base.displayLargeEmphasized.reading(),
-        displayMediumEmphasized = base.displayMediumEmphasized.reading(),
-        displaySmallEmphasized = base.displaySmallEmphasized.reading(),
-        headlineLargeEmphasized = base.headlineLargeEmphasized.reading(),
-        headlineMediumEmphasized = base.headlineMediumEmphasized.reading(),
-        headlineSmallEmphasized = base.headlineSmallEmphasized.reading(),
-        titleLargeEmphasized = base.titleLargeEmphasized.reading(),
-        titleMediumEmphasized = base.titleMediumEmphasized.reading(),
-        titleSmallEmphasized = base.titleSmallEmphasized.reading(),
-        bodyLargeEmphasized = base.bodyLargeEmphasized.reading(),
-        bodyMediumEmphasized = base.bodyMediumEmphasized.reading(),
-        bodySmallEmphasized = base.bodySmallEmphasized.reading(),
-        labelLargeEmphasized = base.labelLargeEmphasized.reading(),
-        labelMediumEmphasized = base.labelMediumEmphasized.reading(),
-        labelSmallEmphasized = base.labelSmallEmphasized.reading(),
-    )
-}
-
-/**
  * The system (unscaled) density, unaffected by UI zoom. `ui/App.kt` reads
  * this — not `LocalDensity.current` — when it converts Compose window
  * coordinates into AWT screen points for cluster-chip drag-to-merge hit
@@ -530,7 +453,7 @@ val LocalSystemDensity = staticCompositionLocalOf<Density> { error("no system de
 
 // All eight shape slots squared (D5). The 8-slot primary constructor is
 // material3 1.12.0-alpha03 Shapes.kt:81-90.
-private val RetroShapes = Shapes(
+private val SquareShapes = Shapes(
     extraSmall = RoundedCornerShape(0.dp),
     small = RoundedCornerShape(0.dp),
     medium = RoundedCornerShape(0.dp),
@@ -545,24 +468,24 @@ private val RetroShapes = Shapes(
 // on every recomposition.
 private val DefaultShapes = Shapes()
 
-/** Squares in Retro (D5's corner sweep, WS2); a plain [RoundedCornerShape] of this radius in Default. */
-val Dp.kdCorner: RoundedCornerShape get() = RoundedCornerShape(if (ThemeManager.isRetro) 0.dp else this)
+/** Square under [KdStyleTraits.squareCorners] (D5's corner sweep, WS2); otherwise a plain [RoundedCornerShape] of this radius. */
+val Dp.kdCorner: RoundedCornerShape get() = RoundedCornerShape(if (ThemeManager.traits.squareCorners) 0.dp else this)
 
-/** [kdCorner] with a radius per corner: these radii in Default, square in Retro. */
+/** [kdCorner] with a radius per corner: square under [KdStyleTraits.squareCorners], otherwise these radii. */
 fun kdCorners(topStart: Dp = 0.dp, topEnd: Dp = 0.dp, bottomEnd: Dp = 0.dp, bottomStart: Dp = 0.dp): RoundedCornerShape {
-    if (ThemeManager.isRetro) return RoundedCornerShape(0.dp)
+    if (ThemeManager.traits.squareCorners) return RoundedCornerShape(0.dp)
     return RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)
 }
 
-/** A `drawRoundRect` corner: [radius] in Default, square in Retro. */
+/** A `drawRoundRect` corner: square under [KdStyleTraits.squareCorners], otherwise [radius]. */
 fun Density.kdCornerRadius(radius: Dp): CornerRadius {
-    if (ThemeManager.isRetro) return CornerRadius.Zero
+    if (ThemeManager.traits.squareCorners) return CornerRadius.Zero
     return CornerRadius(radius.toPx())
 }
 
-/** A filled dot of [radius] px at [center]: a circle in Default, a square of side 2 × [radius] in Retro. */
+/** A filled dot of [radius] px at [center]: a square of side 2 × [radius] under [KdStyleTraits.squareCorners], otherwise a circle. */
 fun DrawScope.drawKdDot(color: Color, radius: Float, center: Offset) {
-    if (ThemeManager.isRetro) {
+    if (ThemeManager.traits.squareCorners) {
         drawRect(color, topLeft = Offset(center.x - radius, center.y - radius), size = Size(radius * 2f, radius * 2f))
     } else {
         drawCircle(color, radius, center)
@@ -571,6 +494,16 @@ fun DrawScope.drawKdDot(color: Color, radius: Float, center: Offset) {
 
 /** Width of every card and field outline (D2): 1 dp, 2 dp in High Contrast. */
 val kdOutlineWidth: Dp get() = ThemeManager.spec.outlineWidth
+
+/**
+ * Fill of a menu whose own fill is [default]. Under [KdStyleTraits.outlinedMenus] the surface sits one
+ * small step from the page and a shadow is lost on the dark field, so a menu on [default] has no
+ * visible edge: it takes the variant surface instead.
+ */
+fun kdMenuFill(default: Color): Color = if (ThemeManager.traits.outlinedMenus) KdSurfaceVariant else default
+
+/** Menu hairline under [KdStyleTraits.outlinedMenus]; the other styles keep Material's borderless menu. */
+val kdMenuBorder: BorderStroke? get() = if (ThemeManager.traits.outlinedMenus) BorderStroke(kdOutlineWidth, KdBorder) else null
 
 /** This value in Comfortable, [compact] in Compact (D6). Reads ThemeManager state, so it recomposes on a switch. */
 fun Dp.orCompact(compact: Dp): Dp = if (ThemeManager.isCompact) compact else this
@@ -581,19 +514,19 @@ fun Dp.orCompact(compact: Dp): Dp = if (ThemeManager.isCompact) compact else thi
  * Button / OutlinedButton / TextButton / IconButton, and the `baseShape` of
  * SegmentedButtonDefaults.itemShape: Material 3 resolves their CornerFull token to CircleShape
  * (Shapes.fromToken, material3 1.12.0-alpha03 Shapes.kt:379), so passing this is value-identical
- * in Default. A [CornerBasedShape] (0 dp corners in Retro) so the APIs that need one take it.
+ * in Default. A [CornerBasedShape] (0 dp corners under [KdStyleTraits.squareCorners]) so the APIs that need one take it.
  */
-val kdRoundShape: CornerBasedShape get() = if (ThemeManager.isRetro) RoundedCornerShape(0.dp) else CircleShape
+val kdRoundShape: CornerBasedShape get() = if (ThemeManager.traits.squareCorners) RoundedCornerShape(0.dp) else CircleShape
 
 /**
- * Line-end cap for charts and progress indicators (D24): flat in Retro, round in Default —
+ * Line-end cap for charts and progress indicators (D24): flat under [KdStyleTraits.flatStrokes], otherwise round —
  * M3's own default for every progress indicator (ProgressIndicatorDefaults, material3
  * 1.12.0-alpha03 ProgressIndicator.kt:849-855), so Default call sites are value-identical.
  */
-val kdStrokeCap: StrokeCap get() = if (ThemeManager.isRetro) StrokeCap.Butt else StrokeCap.Round
+val kdStrokeCap: StrokeCap get() = if (ThemeManager.traits.flatStrokes) StrokeCap.Butt else StrokeCap.Round
 
-/** Fixed chrome in caps in Retro, like the column headers (D19, D24); unchanged in Default. */
-fun String.retroCaps(): String = if (ThemeManager.isRetro) uppercase() else this
+/** Fixed chrome in caps under [KdStyleTraits.capsChrome], like the column headers (D19, D24); otherwise unchanged. */
+fun String.chromeCaps(): String = if (ThemeManager.traits.capsChrome) uppercase() else this
 
 @Composable
 fun KubeDashTheme(content: @Composable () -> Unit) {
@@ -629,11 +562,14 @@ fun KubeDashTheme(content: @Composable () -> Unit) {
     // its own foundation colors and clashes with the Kd palette — give it
     // KdSurface / KdTextPrimary / KdHover so it visually matches the
     // dropdown we already use for the row's overflow `⋮` menu.
-    val contextMenuRepresentation = remember(ThemeManager.paletteKey) {
+    // The stock representation takes no border, so an outlined-menu style
+    // gives it kdMenuFill alone, and a hover that shows on that fill.
+    val outlinedMenus = ThemeManager.traits.outlinedMenus
+    val contextMenuRepresentation = remember(ThemeManager.paletteKey, outlinedMenus) {
         DefaultContextMenuRepresentation(
-            backgroundColor = KdSurface,
+            backgroundColor = kdMenuFill(KdSurface),
             textColor = KdTextPrimary,
-            itemHoverColor = KdHover,
+            itemHoverColor = if (outlinedMenus) KdSelected else KdHover,
         )
     }
     // Compose Desktop's default scrollbar is ~12% alpha and 8dp wide — close
@@ -655,7 +591,7 @@ fun KubeDashTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = colorScheme,
         typography = typography,
-        shapes = if (ThemeManager.isRetro) RetroShapes else DefaultShapes,
+        shapes = if (ThemeManager.traits.squareCorners) SquareShapes else DefaultShapes,
     ) {
         // UI zoom: scale density (not fontScale) so dp and sp grow together —
         // a true zoom that makes the hard-coded sp literals in the log/YAML

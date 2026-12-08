@@ -28,6 +28,7 @@ class PaletteGateTest {
     private fun palettes(): List<Pair<String, KdPaletteSpec>> = buildList {
         add("DEFAULT" to kdPaletteSpec(ThemeStyle.DEFAULT, ThemePalette.STYLE))
         add("RETRO" to kdPaletteSpec(ThemeStyle.RETRO, ThemePalette.STYLE))
+        add("HUD" to kdPaletteSpec(ThemeStyle.HUD, ThemePalette.STYLE))
         ThemePalette.entries.filter { it != ThemePalette.STYLE }
             .forEach { add(it.name to kdPaletteSpec(ThemeStyle.DEFAULT, it)) }
     }

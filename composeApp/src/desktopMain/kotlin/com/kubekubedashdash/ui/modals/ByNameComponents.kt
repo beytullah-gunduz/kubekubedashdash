@@ -34,12 +34,12 @@ import com.kubekubedashdash.KdSurfaceVariant
 import com.kubekubedashdash.KdTextPrimary
 import com.kubekubedashdash.KdTextSecondary
 import com.kubekubedashdash.KdWarning
+import com.kubekubedashdash.chromeCaps
 import com.kubekubedashdash.kdCorner
 import com.kubekubedashdash.kdMonoFamily
 import com.kubekubedashdash.orCompact
 import com.kubekubedashdash.resources.Res
 import com.kubekubedashdash.resources.warning_filled
-import com.kubekubedashdash.retroCaps
 import com.kubekubedashdash.retroChrome
 import com.kubekubedashdash.ui.modals.viewmodel.DiscoveryMode
 import com.kubekubedashdash.ui.modals.viewmodel.PasteNotice
@@ -81,7 +81,7 @@ internal fun DiscoveryModeTabs(mode: DiscoveryMode, browseLabel: String, onSelec
                 unselectedContentColor = KdTextSecondary,
             ) {
                 Text(
-                    label.retroCaps(),
+                    label.chromeCaps(),
                     style = MaterialTheme.typography.labelMedium.retroChrome(8.sp),
                     modifier = Modifier.padding(vertical = 10.dp.orCompact(6.dp)),
                 )

@@ -31,7 +31,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -131,6 +130,7 @@ import com.kubekubedashdash.ui.ClusterColor
 import com.kubekubedashdash.ui.NativeWindowDrag
 import com.kubekubedashdash.ui.SidebarSearchBox
 import com.kubekubedashdash.ui.clusterInitial
+import com.kubekubedashdash.ui.components.KdDropdownMenu
 import com.kubekubedashdash.ui.components.ShortcutGroups
 import com.kubekubedashdash.ui.components.UiScaleSteps
 import com.kubekubedashdash.ui.components.appShortcuts
@@ -603,7 +603,7 @@ fun SettingsScreen(
                         // a typo, and on a scrim click it would clear and close in
                         // one gesture, defeating the two-step Escape. The menu
                         // already closes whenever the query goes blank.
-                        DropdownMenu(
+                        KdDropdownMenu(
                             expanded = searchQuery.isNotBlank(),
                             onDismissRequest = { onSearchQueryChange("") },
                             properties = PopupProperties(focusable = false, dismissOnClickOutside = false),
@@ -685,14 +685,14 @@ fun SettingsScreen(
                                         label = "Dark",
                                         selected = viewModel.themeMode == ThemeMode.DARK,
                                         primaryColors = previewColorsFor(viewModel.themeStyle, viewModel.themePalette, dark = true),
-                                        squared = ThemeManager.isRetro,
+                                        squared = ThemeManager.traits.squareCorners,
                                         onClick = { viewModel.setThemeMode(ThemeMode.DARK) },
                                     )
                                     ThemePreviewCard(
                                         label = "Light",
                                         selected = viewModel.themeMode == ThemeMode.LIGHT,
                                         primaryColors = previewColorsFor(viewModel.themeStyle, viewModel.themePalette, dark = false),
-                                        squared = ThemeManager.isRetro,
+                                        squared = ThemeManager.traits.squareCorners,
                                         onClick = { viewModel.setThemeMode(ThemeMode.LIGHT) },
                                     )
                                     ThemePreviewCard(
@@ -700,7 +700,7 @@ fun SettingsScreen(
                                         selected = viewModel.themeMode == ThemeMode.SYSTEM,
                                         primaryColors = previewColorsFor(viewModel.themeStyle, viewModel.themePalette, dark = true),
                                         secondaryColors = previewColorsFor(viewModel.themeStyle, viewModel.themePalette, dark = false),
-                                        squared = ThemeManager.isRetro,
+                                        squared = ThemeManager.traits.squareCorners,
                                         onClick = { viewModel.setThemeMode(ThemeMode.SYSTEM) },
                                     )
                                 }
@@ -710,7 +710,7 @@ fun SettingsScreen(
                                 SettingsRowTitle("Style")
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    "Default, or a retro arcade look with pixel headings and CRT effects.",
+                                    "Default, a retro arcade look with pixel headings and CRT effects, or a thin-line monospace instrument look.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = KdTextSecondary,
                                 )
@@ -718,21 +718,16 @@ fun SettingsScreen(
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, alignment = Alignment.CenterHorizontally)) {
                                     val currentModeIsDark = viewModel.themeMode != ThemeMode.LIGHT
                                     val currentModeIsSystem = viewModel.themeMode == ThemeMode.SYSTEM
-                                    ThemePreviewCard(
-                                        label = "Default",
-                                        selected = viewModel.themeStyle == ThemeStyle.DEFAULT,
-                                        primaryColors = previewColorsFor(ThemeStyle.DEFAULT, viewModel.themePalette, dark = currentModeIsDark),
-                                        secondaryColors = if (currentModeIsSystem) previewColorsFor(ThemeStyle.DEFAULT, viewModel.themePalette, dark = false) else null,
-                                        onClick = { viewModel.setThemeStyle(ThemeStyle.DEFAULT) },
-                                    )
-                                    ThemePreviewCard(
-                                        label = "Retro",
-                                        selected = viewModel.themeStyle == ThemeStyle.RETRO,
-                                        primaryColors = previewColorsFor(ThemeStyle.RETRO, viewModel.themePalette, dark = currentModeIsDark),
-                                        secondaryColors = if (currentModeIsSystem) previewColorsFor(ThemeStyle.RETRO, viewModel.themePalette, dark = false) else null,
-                                        squared = true,
-                                        onClick = { viewModel.setThemeStyle(ThemeStyle.RETRO) },
-                                    )
+                                    ThemeStyle.entries.forEach { style ->
+                                        ThemePreviewCard(
+                                            label = style.label,
+                                            selected = viewModel.themeStyle == style,
+                                            primaryColors = previewColorsFor(style, viewModel.themePalette, dark = currentModeIsDark),
+                                            secondaryColors = if (currentModeIsSystem) previewColorsFor(style, viewModel.themePalette, dark = false) else null,
+                                            squared = style.traits.squareCorners,
+                                            onClick = { viewModel.setThemeStyle(style) },
+                                        )
+                                    }
                                 }
 
                                 Spacer(Modifier.height(20.dp.orCompact(14.dp)))
@@ -755,14 +750,14 @@ fun SettingsScreen(
                                     ThemePalette.entries.forEach { palette ->
                                         ThemePreviewCard(
                                             label = if (palette == ThemePalette.STYLE) {
-                                                if (viewModel.themeStyle == ThemeStyle.RETRO) "Retro" else "Default"
+                                                viewModel.themeStyle.label
                                             } else {
                                                 palette.label
                                             },
                                             selected = viewModel.themePalette == palette,
                                             primaryColors = previewColorsFor(viewModel.themeStyle, palette, dark = currentModeIsDark),
                                             secondaryColors = if (currentModeIsSystem) previewColorsFor(viewModel.themeStyle, palette, dark = false) else null,
-                                            squared = ThemeManager.isRetro,
+                                            squared = ThemeManager.traits.squareCorners,
                                             onClick = { viewModel.setThemePalette(palette) },
                                         )
                                     }

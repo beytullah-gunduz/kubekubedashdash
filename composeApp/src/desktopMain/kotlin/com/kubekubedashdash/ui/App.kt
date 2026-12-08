@@ -67,6 +67,7 @@ import com.kubekubedashdash.ui.components.BusyScanner
 import com.kubekubedashdash.ui.components.CaptureNamespaceLogsDialog
 import com.kubekubedashdash.ui.components.LogPaneStateStore
 import com.kubekubedashdash.ui.components.ShortcutSheet
+import com.kubekubedashdash.ui.components.pageDotGrid
 import com.kubekubedashdash.ui.components.stepUiScale
 import com.kubekubedashdash.ui.crt.CrtGhostExit
 import com.kubekubedashdash.ui.crt.CrtRefreshBarDriver
@@ -707,7 +708,7 @@ fun App(
                     }
                 } else {
                     Column(
-                        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pageDotGrid(),
                     ) {
                         windowTitleBar()
 

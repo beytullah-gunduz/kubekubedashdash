@@ -77,6 +77,7 @@ import com.kubekubedashdash.KdTextPrimary
 import com.kubekubedashdash.KdTextSecondary
 import com.kubekubedashdash.KdWarning
 import com.kubekubedashdash.ThemeManager
+import com.kubekubedashdash.chromeCaps
 import com.kubekubedashdash.data.repository.PreferenceRepository
 import com.kubekubedashdash.kdCorner
 import com.kubekubedashdash.kdMonoFamily
@@ -92,7 +93,6 @@ import com.kubekubedashdash.resources.keyboard_arrow_up_filled
 import com.kubekubedashdash.resources.search_filled
 import com.kubekubedashdash.resources.security_filled
 import com.kubekubedashdash.resources.swap_horiz_filled
-import com.kubekubedashdash.retroCaps
 import com.kubekubedashdash.retroChrome
 import com.kubekubedashdash.screenshots.ScreenshotHooks
 import com.kubekubedashdash.ui.LocalReactiveKubeClient
@@ -289,7 +289,7 @@ fun ResourceDetailPanel(
                             Icon(painterResource(tab.icon), null, Modifier.size(14.dp))
                             Spacer(Modifier.width(5.dp))
                             Text(
-                                tab.label.retroCaps(),
+                                tab.label.chromeCaps(),
                                 style = MaterialTheme.typography.labelMedium.retroChrome(8.sp),
                                 // Retro: one line with an ellipsis. Default keeps Text's own defaults (wrap, Clip) — D3.
                                 maxLines = if (ThemeManager.isRetro) 1 else Int.MAX_VALUE,
@@ -304,7 +304,7 @@ fun ResourceDetailPanel(
                                 )
                             } else if (tab.badgeCount != null && tab.badgeCount > 0) {
                                 Spacer(Modifier.width(4.dp))
-                                if (ThemeManager.isRetro) {
+                                if (ThemeManager.traits.squareCorners) {
                                     // M3's Badge is always a circle (BadgeTokens.LargeShape =
                                     // CornerFull); Retro gets a square pill in the same colours (D24).
                                     Surface(color = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError) {
@@ -413,12 +413,12 @@ private fun GenericOverviewTab(
         leadingSections.forEach { it.content() }
 
         if (fields.isNotEmpty()) {
-            Text("Details".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+            Text("Details".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
             DetailFieldsCard(fields = fields)
         }
 
         if (labels.isNotEmpty()) {
-            Text("Labels".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+            Text("Labels".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
             KeyValueChipFlow(
                 entries = labels,
                 activeFilter = activeLabels,
@@ -427,7 +427,7 @@ private fun GenericOverviewTab(
         }
 
         if (annotations.isNotEmpty()) {
-            Text("Annotations".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+            Text("Annotations".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
             KeyValueChipFlow(
                 entries = annotations,
                 activeFilter = activeAnnotations,

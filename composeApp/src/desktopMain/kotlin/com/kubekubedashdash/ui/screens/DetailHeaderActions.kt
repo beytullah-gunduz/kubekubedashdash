@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import com.kubekubedashdash.KdBorder
 import com.kubekubedashdash.KdError
 import com.kubekubedashdash.KdPrimary
-import com.kubekubedashdash.KdSurface
 import com.kubekubedashdash.KdSurfaceVariant
 import com.kubekubedashdash.KdTextPrimary
 import com.kubekubedashdash.KdTextSecondary
@@ -67,6 +65,7 @@ import com.kubekubedashdash.resources.fit_screen_filled
 import com.kubekubedashdash.resources.keyboard_arrow_down_filled
 import com.kubekubedashdash.resources.view_in_ar_filled
 import com.kubekubedashdash.ui.components.ActionTooltip
+import com.kubekubedashdash.ui.components.KdDropdownMenu
 import com.kubekubedashdash.ui.components.LocalDetailHostControls
 import com.kubekubedashdash.ui.components.MiddleEllipsisText
 import com.kubekubedashdash.ui.components.StatusBadge
@@ -389,10 +388,9 @@ private fun HeaderVerbButton(action: DetailAction) {
             var menuOpen by remember { mutableStateOf(false) }
             Box {
                 VerbButton(action.label, action.icon, tint, action.enabled, hasMenu = true) { menuOpen = true }
-                DropdownMenu(
+                KdDropdownMenu(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
-                    modifier = Modifier.background(KdSurface),
                 ) {
                     action.menuItems.forEach { item ->
                         DropdownMenuItem(
@@ -484,10 +482,9 @@ private fun ActionsOverflowButton(overflowed: List<DetailAction>, enabled: Boole
             Spacer(Modifier.width(5.dp))
             Icon(painterResource(Res.drawable.keyboard_arrow_down_filled), null, Modifier.size(14.dp))
         }
-        DropdownMenu(
+        KdDropdownMenu(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
-            modifier = Modifier.background(KdSurface),
         ) {
             overflowed.forEachIndexed { index, action ->
                 if (index == firstDestructiveIndex && index > 0) {

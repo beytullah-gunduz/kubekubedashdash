@@ -216,6 +216,81 @@ private val RetroLightColorScheme = lightColorScheme(
     surfaceBright = Color(0xFFFFFBF2),
 )
 
+// HUD-dark: near-black field, cyan data, cream accent, orange alert. Surface is one small step from
+// background on purpose: cards read as outlined panels, not filled tiles.
+internal val HudDarkColors = KdColors(
+    background = Color(0xFF0A0C0D),
+    sidebarBg = Color(0xFF070909),
+    surface = Color(0xFF0F1315),
+    surfaceVariant = Color(0xFF172024),
+    textPrimary = Color(0xFFD5E6EA),
+    textSecondary = Color(0xFF8FA9B0),
+    textPlaceholder = Color(0xFF8FA9B0),
+    textBright = Color(0xFFF2FAFB),
+    border = Color(0xFF3B5158),
+    hover = Color(0xFF162226),
+    selected = Color(0xFF12333B),
+    primary = Color(0xFF5FC9DC),
+    onPrimary = Color(0xFF00252C),
+    accent = Color(0xFFEBDDA6),
+    onError = Color(0xFF2B0700),
+    success = Color(0xFF6FD99A),
+    warning = Color(0xFFF0B93A),
+    error = Color(0xFFFF7A55),
+    info = Color(0xFF7FB6FF),
+    focus = Color(0xFFEBDDA6),
+    onFocus = Color(0xFF241F00),
+    seriesMemory = Color(0xFFEBDDA6),
+    graphEdge = Color(0xFF5C7178),
+    syntaxKey = Color(0xFF5FC9DC),
+    syntaxString = Color(0xFF6FD99A),
+    syntaxNumber = Color(0xFFEBDDA6),
+    syntaxBool = Color(0xFFF0B93A),
+    syntaxComment = Color(0xFF8FA9B0),
+    terminalFg = Color(0xFFD5E6EA),
+    terminalBg = Color(0xFF0A0C0D),
+)
+
+// HUD-light: a cool "light table" — pale grey-blue field, near-black ink, deep-teal data, ochre accent.
+internal val HudLightColors = KdColors(
+    background = Color(0xFFEEF2F2),
+    sidebarBg = Color(0xFFE4EAEB),
+    surface = Color(0xFFF7F9F9),
+    surfaceVariant = Color(0xFFDCE4E5),
+    textPrimary = Color(0xFF0F1F24),
+    textSecondary = Color(0xFF43575D),
+    textPlaceholder = Color(0xFF43575D),
+    textBright = Color(0xFF0F1F24),
+    border = Color(0xFFA9B9BD),
+    hover = Color(0xFFD5DFE1),
+    selected = Color(0xFFC5E3E8),
+    primary = Color(0xFF006174),
+    onPrimary = Color(0xFFFFFFFF),
+    accent = Color(0xFF6B5300),
+    onError = Color(0xFFFFFFFF),
+    success = Color(0xFF1F6B3A),
+    warning = Color(0xFF8A5200),
+    error = Color(0xFFB3300F),
+    info = Color(0xFF1D5A9E),
+    focus = Color(0xFF6B5300),
+    onFocus = Color(0xFFFFFFFF),
+    seriesMemory = Color(0xFF6B5300),
+    graphEdge = Color(0xFF5C6E73),
+    syntaxKey = Color(0xFF006174),
+    syntaxString = Color(0xFF1F6B3A),
+    syntaxNumber = Color(0xFF6B5300),
+    syntaxBool = Color(0xFF8A5200),
+    syntaxComment = Color(0xFF43575D),
+    terminalFg = Color(0xFF0F1F24),
+    terminalBg = Color(0xFFEEF2F2),
+)
+
+// The colour-blind sets are Retro's: they already pass G14, and they keep their contrast on these surfaces.
+internal val HudPalette = KdPaletteSpec(
+    dark = KdPaletteVariant(HudDarkColors, RetroDarkCvd, isDark = true),
+    light = KdPaletteVariant(HudLightColors, RetroLightCvd, isDark = false),
+)
+
 internal val DefaultPalette = KdPaletteSpec(
     dark = KdPaletteVariant(DefaultDarkColors, DefaultDarkCvd, isDark = true),
     light = KdPaletteVariant(DefaultLightColors, DefaultLightCvd, isDark = false),
@@ -230,6 +305,7 @@ internal fun kdPaletteSpec(style: ThemeStyle, palette: ThemePalette): KdPaletteS
     ThemePalette.STYLE -> when (style) {
         ThemeStyle.DEFAULT -> DefaultPalette
         ThemeStyle.RETRO -> RetroPalette
+        ThemeStyle.HUD -> HudPalette
     }
 
     ThemePalette.HIGH_CONTRAST -> HighContrastPalette

@@ -61,6 +61,7 @@ import com.kubekubedashdash.KdTextSecondary
 import com.kubekubedashdash.KdWarning
 import com.kubekubedashdash.Screen
 import com.kubekubedashdash.ThemeManager
+import com.kubekubedashdash.chromeCaps
 import com.kubekubedashdash.kdCorner
 import com.kubekubedashdash.kdRoundShape
 import com.kubekubedashdash.models.ContainerInfo
@@ -80,7 +81,6 @@ import com.kubekubedashdash.resources.info_filled
 import com.kubekubedashdash.resources.settings_ethernet_filled
 import com.kubekubedashdash.resources.terminal_filled
 import com.kubekubedashdash.resources.warning_filled
-import com.kubekubedashdash.retroCaps
 import com.kubekubedashdash.retroChrome
 import com.kubekubedashdash.services.metricshistory.MetricsHistoryService
 import com.kubekubedashdash.services.portforward.PortForwardRequest
@@ -498,7 +498,7 @@ private fun PanelTabs(activeTab: DetailTab, tabs: List<DetailTab>, warningCount:
                     Icon(painterResource(tab.icon), null, Modifier.size(14.dp))
                     Spacer(Modifier.width(5.dp))
                     Text(
-                        tab.label.retroCaps(),
+                        tab.label.chromeCaps(),
                         style = MaterialTheme.typography.labelMedium.retroChrome(8.sp),
                         // Retro: one line with an ellipsis. Default keeps Text's own defaults (wrap, Clip) — D3.
                         maxLines = if (ThemeManager.isRetro) 1 else Int.MAX_VALUE,
@@ -756,7 +756,7 @@ private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Un
 @Composable
 internal fun SectionLabel(title: String) {
     Text(
-        title.retroCaps(),
+        title.chromeCaps(),
         style = MaterialTheme.typography.labelLarge.retroChrome(8.sp),
         color = KdTextPrimary,
         fontWeight = FontWeight.SemiBold,

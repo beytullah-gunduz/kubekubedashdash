@@ -44,6 +44,7 @@ import com.kubekubedashdash.KdTextPrimary
 import com.kubekubedashdash.KdTextSecondary
 import com.kubekubedashdash.KdWarning
 import com.kubekubedashdash.ThemeManager
+import com.kubekubedashdash.chromeCaps
 import com.kubekubedashdash.kdCorner
 import com.kubekubedashdash.models.EventInfo
 import com.kubekubedashdash.models.NodeInfo
@@ -57,7 +58,6 @@ import com.kubekubedashdash.resources.event_note_filled
 import com.kubekubedashdash.resources.info_filled
 import com.kubekubedashdash.resources.lock_filled
 import com.kubekubedashdash.resources.view_list_filled
-import com.kubekubedashdash.retroCaps
 import com.kubekubedashdash.retroChrome
 import com.kubekubedashdash.ui.LocalReactiveKubeClient
 import com.kubekubedashdash.ui.components.BusyIndicator
@@ -236,7 +236,7 @@ internal fun NodeDetailPanel(
                                 Icon(painterResource(tab.icon), null, Modifier.size(14.dp))
                                 Spacer(Modifier.width(5.dp))
                                 Text(
-                                    tab.label.retroCaps(),
+                                    tab.label.chromeCaps(),
                                     style = MaterialTheme.typography.labelMedium.retroChrome(8.sp),
                                     // Retro: one line with an ellipsis. Default keeps Text's own defaults (wrap, Clip) — D3.
                                     maxLines = if (ThemeManager.isRetro) 1 else Int.MAX_VALUE,
@@ -406,7 +406,7 @@ private fun NodeOverviewCombinedTab(
     ) {
         // ── Details ─────────────────────────────────────────────────────────
         item {
-            Text("Details".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+            Text("Details".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
         }
         item {
             DetailFieldsCard(fields = fields)
@@ -416,7 +416,7 @@ private fun NodeOverviewCombinedTab(
         if (node.labels.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(4.dp))
-                Text("Labels".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+                Text("Labels".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
             }
             item {
                 KeyValueChipFlow(
@@ -431,7 +431,7 @@ private fun NodeOverviewCombinedTab(
         if (node.annotations.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(4.dp))
-                Text("Annotations".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+                Text("Annotations".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
             }
             item {
                 KeyValueChipFlow(
@@ -446,7 +446,7 @@ private fun NodeOverviewCombinedTab(
         item {
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Pods".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+                Text("Pods".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
                 if (!podsLoading) {
                     Text("${pods.size}", style = MaterialTheme.typography.labelMedium, color = KdTextSecondary)
                 }
@@ -468,7 +468,7 @@ private fun NodeOverviewCombinedTab(
         item {
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Events".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+                Text("Events".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
                 if (!eventsLoading) {
                     Text("${events.size}", style = MaterialTheme.typography.labelMedium, color = KdTextSecondary)
                 }
@@ -520,7 +520,7 @@ private fun NodeDetailsOnlyTab(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item {
-            Text("Details".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+            Text("Details".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
         }
         item {
             DetailFieldsCard(fields = fields)
@@ -529,7 +529,7 @@ private fun NodeDetailsOnlyTab(
         if (node.labels.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(4.dp))
-                Text("Labels".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+                Text("Labels".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
             }
             item {
                 KeyValueChipFlow(
@@ -543,7 +543,7 @@ private fun NodeDetailsOnlyTab(
         if (node.annotations.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(4.dp))
-                Text("Annotations".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+                Text("Annotations".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
             }
             item {
                 KeyValueChipFlow(
@@ -575,7 +575,7 @@ private fun NodePodsTab(pods: List<PodInfo>, podsLoading: Boolean, onPodClick: (
         ) {
             item {
                 Text(
-                    "${pods.size} Pods".retroCaps(),
+                    "${pods.size} Pods".chromeCaps(),
                     style = MaterialTheme.typography.labelLarge.retroChrome(8.sp),
                     color = KdTextPrimary,
                     fontWeight = FontWeight.SemiBold,
@@ -603,7 +603,7 @@ private fun NodeEventsTab(events: List<EventInfo>, eventsLoading: Boolean) {
         ) {
             item {
                 Text(
-                    "${events.size} Events".retroCaps(),
+                    "${events.size} Events".chromeCaps(),
                     style = MaterialTheme.typography.labelLarge.retroChrome(8.sp),
                     color = KdTextPrimary,
                     fontWeight = FontWeight.SemiBold,
