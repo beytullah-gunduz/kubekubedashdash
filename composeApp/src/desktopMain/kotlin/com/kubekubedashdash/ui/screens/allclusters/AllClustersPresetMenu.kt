@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +53,7 @@ import com.kubekubedashdash.kdRoundShape
 import com.kubekubedashdash.resources.Res
 import com.kubekubedashdash.resources.close_filled
 import com.kubekubedashdash.resources.save_filled
+import com.kubekubedashdash.ui.components.KdDropdownMenu
 import org.jetbrains.compose.resources.painterResource
 
 /**
@@ -101,7 +101,7 @@ internal fun AllClustersPresetMenu(
             )
         }
 
-        DropdownMenu(
+        KdDropdownMenu(
             expanded = expanded,
             onDismissRequest = {
                 expanded = false

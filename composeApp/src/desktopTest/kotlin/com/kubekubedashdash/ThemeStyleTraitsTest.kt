@@ -80,4 +80,22 @@ class ThemeStyleTraitsTest {
             assertTrue(ThemeManager.isHud, "isHud must be true under HUD in $mode")
         }
     }
+
+    @Test
+    fun `only HUD gives menus a hairline`() {
+        for (style in ThemeStyle.entries) {
+            ThemeManager.syncStyleFromPreferences(style)
+            assertEquals(style == ThemeStyle.HUD, kdMenuBorder != null, "menu border under $style")
+        }
+    }
+
+    @Test
+    fun `the HUD menu fill differs from the surface behind it in both modes`() {
+        ThemeManager.syncStyleFromPreferences(ThemeStyle.HUD)
+        for (mode in listOf(ThemeMode.DARK, ThemeMode.LIGHT)) {
+            ThemeManager.syncFromPreferences(mode)
+            assertTrue(KdSurfaceVariant != KdSurface, "menu fill equals the surface in $mode")
+            assertTrue(KdSurfaceVariant != KdBackground, "menu fill equals the page in $mode")
+        }
+    }
 }

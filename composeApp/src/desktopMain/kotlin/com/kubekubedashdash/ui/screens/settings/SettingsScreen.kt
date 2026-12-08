@@ -31,7 +31,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -131,6 +130,7 @@ import com.kubekubedashdash.ui.ClusterColor
 import com.kubekubedashdash.ui.NativeWindowDrag
 import com.kubekubedashdash.ui.SidebarSearchBox
 import com.kubekubedashdash.ui.clusterInitial
+import com.kubekubedashdash.ui.components.KdDropdownMenu
 import com.kubekubedashdash.ui.components.ShortcutGroups
 import com.kubekubedashdash.ui.components.UiScaleSteps
 import com.kubekubedashdash.ui.components.appShortcuts
@@ -603,7 +603,7 @@ fun SettingsScreen(
                         // a typo, and on a scrim click it would clear and close in
                         // one gesture, defeating the two-step Escape. The menu
                         // already closes whenever the query goes blank.
-                        DropdownMenu(
+                        KdDropdownMenu(
                             expanded = searchQuery.isNotBlank(),
                             onDismissRequest = { onSearchQueryChange("") },
                             properties = PopupProperties(focusable = false, dismissOnClickOutside = false),

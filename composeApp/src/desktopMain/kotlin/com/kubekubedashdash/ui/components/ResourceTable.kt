@@ -36,7 +36,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -425,7 +424,7 @@ fun ResourceTable(
                         style = MaterialTheme.typography.bodySmall,
                         color = KdTextSecondary,
                     )
-                    DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
+                    KdDropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
                         Text(
                             "Columns",
                             style = MaterialTheme.typography.labelSmall,
@@ -883,7 +882,7 @@ private fun TableRowItem(
                     style = MaterialTheme.typography.bodyLarge,
                     color = KdTextSecondary.copy(alpha = if (hovered || menuExpanded) 1f else 0.3f),
                 )
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                KdDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                     // Called HERE, never in the row body: DropdownMenu does not
                     // compose its content while collapsed, so this keeps the
                     // menu build lazy for the ⋮ path too. Built once per open

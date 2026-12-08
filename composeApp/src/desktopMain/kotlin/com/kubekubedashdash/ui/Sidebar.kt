@@ -32,7 +32,6 @@ import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -115,6 +114,7 @@ import com.kubekubedashdash.resources.expand_more_filled
 import com.kubekubedashdash.resources.more_horiz_filled
 import com.kubekubedashdash.resources.search_filled
 import com.kubekubedashdash.retroChrome
+import com.kubekubedashdash.ui.components.KdDropdownMenu
 import com.kubekubedashdash.ui.components.SeverityDot
 import com.kubekubedashdash.ui.screens.cluster.viewmodel.ClusterHealthSummary
 import com.kubekubedashdash.ui.screens.cluster.viewmodel.HealthLevel
@@ -618,7 +618,7 @@ fun SidebarItem(
                 },
         ) {
             if (contextMenu != null) {
-                DropdownMenu(
+                KdDropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                     offset = menuOffset,

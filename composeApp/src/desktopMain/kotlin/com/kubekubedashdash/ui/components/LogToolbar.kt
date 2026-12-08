@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -226,7 +225,7 @@ fun LogToolbarMenu(
             ) {
                 Text(label, style = MaterialTheme.typography.labelSmall, color = KdTextSecondary)
             }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            KdDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 items.forEach { item ->
                     DropdownMenuItem(
                         text = {

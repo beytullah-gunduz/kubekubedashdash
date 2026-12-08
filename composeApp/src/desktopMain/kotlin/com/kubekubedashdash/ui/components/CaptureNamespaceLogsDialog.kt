@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -145,7 +144,7 @@ fun CaptureNamespaceLogsDialog(
                             ) {
                                 Text(selectedWindow.label, style = MaterialTheme.typography.bodyMedium)
                             }
-                            DropdownMenu(
+                            KdDropdownMenu(
                                 expanded = windowMenuExpanded,
                                 onDismissRequest = { windowMenuExpanded = false },
                             ) {

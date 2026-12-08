@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,7 +44,7 @@ fun ColumnFilterDropdown(
                 .clickable(onClick = onToggle),
             tint = if (active) KdPrimary else KdTextSecondary,
         )
-        DropdownMenu(
+        KdDropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismiss,
         ) {

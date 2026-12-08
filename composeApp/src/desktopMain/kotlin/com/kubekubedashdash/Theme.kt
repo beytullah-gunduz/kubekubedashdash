@@ -1,5 +1,6 @@
 package com.kubekubedashdash
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.DefaultContextMenuRepresentation
 import androidx.compose.foundation.LocalContextMenuRepresentation
 import androidx.compose.foundation.LocalScrollbarStyle
@@ -671,6 +672,17 @@ fun DrawScope.drawKdDot(color: Color, radius: Float, center: Offset) {
 /** Width of every card and field outline (D2): 1 dp, 2 dp in High Contrast. */
 val kdOutlineWidth: Dp get() = ThemeManager.spec.outlineWidth
 
+/**
+ * Menu fill. HUD draws surface one small step from the page and its shadow is lost on the dark
+ * field, so a menu on the default container has no visible edge there: HUD menus take the
+ * variant surface instead.
+ */
+val kdMenuContainer: Color
+    @Composable get() = if (ThemeManager.isHud) KdSurfaceVariant else MaterialTheme.colorScheme.surfaceContainer
+
+/** Menu hairline: HUD only (see [kdMenuContainer]); the other styles keep Material's borderless menu. */
+val kdMenuBorder: BorderStroke? get() = if (ThemeManager.isHud) BorderStroke(kdOutlineWidth, KdBorder) else null
+
 /** This value in Comfortable, [compact] in Compact (D6). Reads ThemeManager state, so it recomposes on a switch. */
 fun Dp.orCompact(compact: Dp): Dp = if (ThemeManager.isCompact) compact else this
 
@@ -728,11 +740,14 @@ fun KubeDashTheme(content: @Composable () -> Unit) {
     // its own foundation colors and clashes with the Kd palette — give it
     // KdSurface / KdTextPrimary / KdHover so it visually matches the
     // dropdown we already use for the row's overflow `⋮` menu.
-    val contextMenuRepresentation = remember(ThemeManager.paletteKey) {
+    // HUD: the stock representation takes no border, so the right-click menu
+    // gets the same fill as kdMenuContainer, and a hover that shows on it.
+    val hud = ThemeManager.isHud
+    val contextMenuRepresentation = remember(ThemeManager.paletteKey, hud) {
         DefaultContextMenuRepresentation(
-            backgroundColor = KdSurface,
+            backgroundColor = if (hud) KdSurfaceVariant else KdSurface,
             textColor = KdTextPrimary,
-            itemHoverColor = KdHover,
+            itemHoverColor = if (hud) KdSelected else KdHover,
         )
     }
     // Compose Desktop's default scrollbar is ~12% alpha and 8dp wide — close
