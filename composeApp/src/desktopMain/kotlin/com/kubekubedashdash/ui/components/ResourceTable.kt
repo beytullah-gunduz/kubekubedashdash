@@ -97,6 +97,7 @@ import com.kubekubedashdash.KdTextSecondary
 import com.kubekubedashdash.KdWarning
 import com.kubekubedashdash.LayoutDensity
 import com.kubekubedashdash.ThemeManager
+import com.kubekubedashdash.chromeCaps
 import com.kubekubedashdash.data.repository.PreferenceRepository
 import com.kubekubedashdash.kdCorner
 import com.kubekubedashdash.kdRoundShape
@@ -107,7 +108,6 @@ import com.kubekubedashdash.resources.arrow_upward_filled
 import com.kubekubedashdash.resources.check_filled
 import com.kubekubedashdash.resources.star_filled
 import com.kubekubedashdash.resources.star_outline
-import com.kubekubedashdash.retroCaps
 import com.kubekubedashdash.retroChrome
 import com.kubekubedashdash.util.isForbidden
 import kotlinx.coroutines.launch
@@ -389,7 +389,7 @@ fun ResourceTable(
                     // Fixed chrome: in Retro, the pixel voice in 8 sp caps like the sidebar's
                     // section labels (D19). Sorting still keys on col.header as written.
                     Text(
-                        col.header.retroCaps(),
+                        col.header.chromeCaps(),
                         style = MaterialTheme.typography.labelMedium.retroChrome(8.sp),
                         color = KdTextSecondary,
                         maxLines = 1,

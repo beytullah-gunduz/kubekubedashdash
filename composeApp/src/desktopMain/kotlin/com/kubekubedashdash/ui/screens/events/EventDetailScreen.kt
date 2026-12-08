@@ -58,6 +58,7 @@ import com.kubekubedashdash.KdTextSecondary
 import com.kubekubedashdash.KdWarning
 import com.kubekubedashdash.Screen
 import com.kubekubedashdash.ThemeManager
+import com.kubekubedashdash.chromeCaps
 import com.kubekubedashdash.kdCorner
 import com.kubekubedashdash.kdMonoFamily
 import com.kubekubedashdash.kdRoundShape
@@ -68,7 +69,6 @@ import com.kubekubedashdash.resources.Res
 import com.kubekubedashdash.resources.code_filled
 import com.kubekubedashdash.resources.expand_more_filled
 import com.kubekubedashdash.resources.info_filled
-import com.kubekubedashdash.retroCaps
 import com.kubekubedashdash.retroChrome
 import com.kubekubedashdash.ui.LocalReactiveKubeClient
 import com.kubekubedashdash.ui.components.BusyIndicator
@@ -232,7 +232,7 @@ fun EventDetailScreen(
                             Icon(painterResource(tab.icon), null, Modifier.size(14.dp))
                             Spacer(Modifier.width(5.dp))
                             Text(
-                                tab.label.retroCaps(),
+                                tab.label.chromeCaps(),
                                 style = MaterialTheme.typography.labelMedium.retroChrome(8.sp),
                                 // Retro: one line with an ellipsis. Default keeps Text's own defaults (wrap, Clip) — D3.
                                 maxLines = if (ThemeManager.isRetro) 1 else Int.MAX_VALUE,
@@ -287,7 +287,7 @@ private fun EventOverviewTab(
     ) {
         // ── Event Details ────────────────────────────────────────────────
         item {
-            Text("Details".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+            Text("Details".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
         }
         item {
             Surface(shape = 8.dp.kdCorner, color = KdSurfaceVariant) {
@@ -308,7 +308,7 @@ private fun EventOverviewTab(
         if (event.node.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(4.dp))
-                Text("Node".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+                Text("Node".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
             }
             item {
                 Surface(
@@ -357,7 +357,7 @@ private fun EventOverviewTab(
         if (event.objectKind == "Pod" && event.objectName.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(4.dp))
-                Text("Affected Pod".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+                Text("Affected Pod".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
             }
             if (podInfoLoading) {
                 item {
@@ -529,7 +529,7 @@ private fun CollapsibleSection(
                     tint = KdTextSecondary,
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(title.retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+                Text(title.chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
                 if (count != null) {
                     Spacer(Modifier.width(6.dp))
                     Text("$count", style = MaterialTheme.typography.labelMedium, color = KdTextSecondary)

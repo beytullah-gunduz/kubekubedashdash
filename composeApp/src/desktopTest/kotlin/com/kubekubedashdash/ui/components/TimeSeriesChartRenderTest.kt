@@ -52,7 +52,7 @@ private const val PLOT_WIDTH = 300
  * a dot for a lone sample, nothing under a note, and a hover readout that follows the pointer. Every
  * switch goes through `sync*`, never a `set*`, so nothing here ever persists; the manager's prior
  * mode, style and palette are restored after each case and the test runs only against the Gradle
- * test-data store (harness copied from [HalfGaugeTest]).
+ * test-data store (harness copied from [UsageGaugeTest]).
  */
 @Suppress("DEPRECATION")
 @OptIn(ExperimentalTestApi::class)

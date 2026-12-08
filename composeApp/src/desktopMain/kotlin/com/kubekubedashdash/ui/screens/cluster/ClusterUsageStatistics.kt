@@ -48,10 +48,10 @@ import com.kubekubedashdash.resources.Res
 import com.kubekubedashdash.resources.keyboard_arrow_down_filled
 import com.kubekubedashdash.resources.keyboard_arrow_up_filled
 import com.kubekubedashdash.ui.components.BusyIndicator
-import com.kubekubedashdash.ui.components.HalfCircularUsageIndicator
 import com.kubekubedashdash.ui.components.PodStatusBar
+import com.kubekubedashdash.ui.components.UsageGauge
 import com.kubekubedashdash.ui.components.UsageHistoryBar
-import com.kubekubedashdash.ui.components.cardHeaderPadding
+import com.kubekubedashdash.ui.components.cardHeader
 import com.kubekubedashdash.util.formatCpuCores
 import com.kubekubedashdash.util.formatMemorySize
 import org.jetbrains.compose.resources.painterResource
@@ -103,7 +103,7 @@ fun ClusterUsageStatistics(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggle)
-                    .cardHeaderPadding(expanded),
+                    .cardHeader(expanded),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -255,7 +255,7 @@ private fun ClusterCpuGauge(usage: ResourceUsageSummary?, cpuHistory: List<Float
         0f
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        HalfCircularUsageIndicator(
+        UsageGauge(
             fraction = frac,
             label = "CPU",
             usedText = formatCpuCores(usage.cpuUsedMillis),
@@ -282,7 +282,7 @@ private fun ClusterMemoryGauge(usage: ResourceUsageSummary?, memHistory: List<Fl
         0f
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        HalfCircularUsageIndicator(
+        UsageGauge(
             fraction = frac,
             label = "Memory",
             usedText = formatMemorySize(usage.memoryUsedBytes),
@@ -308,7 +308,7 @@ private fun ClusterPodsGauge(podsCount: Int?, podsCapacity: Int, podsLoaded: Boo
     }
     val frac = podsCount.toFloat() / podsCapacity.toFloat()
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        HalfCircularUsageIndicator(
+        UsageGauge(
             fraction = frac,
             label = "Pods",
             usedText = "$podsCount",

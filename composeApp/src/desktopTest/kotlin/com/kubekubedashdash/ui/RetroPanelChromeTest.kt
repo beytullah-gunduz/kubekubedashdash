@@ -7,9 +7,9 @@ import androidx.compose.ui.unit.dp
 import com.kubekubedashdash.ThemeManager
 import com.kubekubedashdash.ThemeMode
 import com.kubekubedashdash.ThemeStyle
+import com.kubekubedashdash.chromeCaps
 import com.kubekubedashdash.kdRoundShape
 import com.kubekubedashdash.kdStrokeCap
-import com.kubekubedashdash.retroCaps
 import com.kubekubedashdash.util.SystemDirectories
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 
 /**
  * [com.kubekubedashdash.kdRoundShape], [com.kubekubedashdash.kdStrokeCap] and
- * [com.kubekubedashdash.retroCaps] (WS10, plan §12.2 "WS10 — Static sweep").
+ * [com.kubekubedashdash.chromeCaps] (WS10, plan §12.2 "WS10 — Static sweep").
  * Pure — no composition needed. Every switch goes through `sync*`, never a
  * `set*`, so nothing here ever persists. Runs only against the Gradle
  * test-data store; the manager's prior mode and style are restored after
@@ -70,11 +70,11 @@ class RetroPanelChromeTest {
     }
 
     @Test
-    fun `retroCaps is a no-op under Default and upper-cases under Retro`() {
+    fun `chromeCaps is a no-op under Default and upper-cases under Retro`() {
         ThemeManager.syncStyleFromPreferences(ThemeStyle.DEFAULT)
-        assertEquals("Pod Info", "Pod Info".retroCaps())
+        assertEquals("Pod Info", "Pod Info".chromeCaps())
 
         ThemeManager.syncStyleFromPreferences(ThemeStyle.RETRO)
-        assertEquals("POD INFO", "Pod Info".retroCaps())
+        assertEquals("POD INFO", "Pod Info".chromeCaps())
     }
 }

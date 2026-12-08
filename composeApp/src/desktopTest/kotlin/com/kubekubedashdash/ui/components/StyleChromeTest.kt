@@ -1,4 +1,4 @@
-package com.kubekubedashdash.ui.hud
+package com.kubekubedashdash.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -29,12 +29,12 @@ import kotlin.test.assertTrue
 private val Backdrop = Color.White
 
 /**
- * [hudDotGrid] and [hudTitleRule], drawn at 1x density over a white backdrop in a 48 x 48 px box. Every
+ * [pageDotGrid] and [titleRule], drawn at 1x density over a white backdrop in a 48 x 48 px box. Every
  * switch goes through `sync*`, never a `set*`, so nothing here ever persists; the manager's prior mode,
- * style and palette are restored after each case (harness copied from HalfGaugeTest).
+ * style and palette are restored after each case (harness copied from UsageGaugeTest).
  */
 @OptIn(ExperimentalTestApi::class)
-class HudChromeTest {
+class StyleChromeTest {
 
     private lateinit var originalStyle: ThemeStyle
     private lateinit var originalPalette: ThemePalette
@@ -88,7 +88,7 @@ class HudChromeTest {
     fun `the grid draws a dot every 24 px under HUD`() = runSkikoComposeUiTest(size = Size(48f, 48f), density = Density(1f)) {
         pin(ThemeStyle.HUD, ThemePalette.STYLE)
         setContent {
-            Box(Modifier.size(48.dp).background(Backdrop).hudDotGrid())
+            Box(Modifier.size(48.dp).background(Backdrop).pageDotGrid())
         }
         waitForIdle()
         val map = captureToImage().toPixelMap()
@@ -103,7 +103,7 @@ class HudChromeTest {
             runSkikoComposeUiTest(size = Size(48f, 48f), density = Density(1f)) {
                 pin(style, ThemePalette.STYLE)
                 setContent {
-                    Box(Modifier.size(48.dp).background(Backdrop).hudDotGrid())
+                    Box(Modifier.size(48.dp).background(Backdrop).pageDotGrid())
                 }
                 waitForIdle()
                 captureToImage().toPixelMap().assertColor(0, 0, Backdrop)
@@ -117,7 +117,7 @@ class HudChromeTest {
         val marker = KdPrimary
         val line = KdBorder
         setContent {
-            Box(Modifier.size(48.dp).background(Backdrop).hudTitleRule())
+            Box(Modifier.size(48.dp).background(Backdrop).titleRule())
         }
         waitForIdle()
         val map = captureToImage().toPixelMap()
@@ -132,7 +132,7 @@ class HudChromeTest {
         runSkikoComposeUiTest(size = Size(48f, 48f), density = Density(1f)) {
             pin(ThemeStyle.HUD, ThemePalette.STYLE)
             setContent {
-                Box(Modifier.size(48.dp).background(Backdrop).hudTitleRule(enabled = false))
+                Box(Modifier.size(48.dp).background(Backdrop).titleRule(enabled = false))
             }
             waitForIdle()
             captureToImage().toPixelMap().assertColor(24, 47, Backdrop)
@@ -140,7 +140,7 @@ class HudChromeTest {
         runSkikoComposeUiTest(size = Size(48f, 48f), density = Density(1f)) {
             pin(ThemeStyle.DEFAULT, ThemePalette.STYLE)
             setContent {
-                Box(Modifier.size(48.dp).background(Backdrop).hudTitleRule())
+                Box(Modifier.size(48.dp).background(Backdrop).titleRule())
             }
             waitForIdle()
             captureToImage().toPixelMap().assertColor(24, 47, Backdrop)
@@ -148,8 +148,8 @@ class HudChromeTest {
     }
 
     @Test
-    fun `hudGridTile is transparent outside its dot`() {
-        val map = hudGridTile(4, 1, Color.Red).toPixelMap()
+    fun `dotGridTile is transparent outside its dot`() {
+        val map = dotGridTile(4, 1, Color.Red).toPixelMap()
         assertEquals(0f, map[1, 1].alpha)
         assertTrue(map[0, 0].alpha > 0.9f)
     }

@@ -24,12 +24,12 @@ import com.kubekubedashdash.KdSurfaceVariant
 import com.kubekubedashdash.KdTextPrimary
 import com.kubekubedashdash.KdTextSecondary
 import com.kubekubedashdash.Screen
+import com.kubekubedashdash.chromeCaps
 import com.kubekubedashdash.kdCorner
 import com.kubekubedashdash.models.GenericResourceInfo
 import com.kubekubedashdash.models.OwnerRefInfo
 import com.kubekubedashdash.models.PodInfo
 import com.kubekubedashdash.models.ResourceState
-import com.kubekubedashdash.retroCaps
 import com.kubekubedashdash.retroChrome
 import com.kubekubedashdash.util.ReactiveKubeClient
 import com.kubekubedashdash.util.RelatedRef
@@ -176,7 +176,7 @@ internal fun <T> StateFlow<ResourceState<List<T>>>.successOrEmpty(): List<T> {
 fun RelatedSection(related: RelatedResources, onNavigate: (Screen) -> Unit) {
     if (related.isEmpty) return
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Related".retroCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
+        Text("Related".chromeCaps(), style = MaterialTheme.typography.labelLarge.retroChrome(8.sp), color = KdTextPrimary, fontWeight = FontWeight.SemiBold)
         if (related.owners.isNotEmpty()) {
             RelatedGroup(label = "Owners", refs = related.owners, onNavigate = onNavigate)
         }

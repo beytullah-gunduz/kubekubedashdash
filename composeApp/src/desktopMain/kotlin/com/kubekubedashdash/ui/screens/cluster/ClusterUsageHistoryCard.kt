@@ -65,7 +65,7 @@ import com.kubekubedashdash.ui.components.HistoryRetryLine
 import com.kubekubedashdash.ui.components.LogToolbarMenu
 import com.kubekubedashdash.ui.components.LogToolbarMenuItem
 import com.kubekubedashdash.ui.components.TimeSeriesChart
-import com.kubekubedashdash.ui.components.cardHeaderPadding
+import com.kubekubedashdash.ui.components.cardHeader
 import com.kubekubedashdash.ui.screens.pods.HISTORY_REFRESH_MS
 import com.kubekubedashdash.ui.screens.pods.formatBytesValue
 import com.kubekubedashdash.ui.screens.pods.formatCoresValue
@@ -184,7 +184,7 @@ internal fun ClusterUsageHistoryCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggle)
-                    .cardHeaderPadding(expanded),
+                    .cardHeader(expanded),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(

@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -101,14 +100,8 @@ internal const val GAUGE_SEGMENTS = 18
 /** Degrees left dark between two Retro gauge segments. */
 internal const val GAUGE_GAP_DEGREES = 3f
 
-/** Lit segments of the Retro half gauge for [fraction] ([litCells] over [GAUGE_SEGMENTS]). */
-internal fun gaugeSegments(fraction: Float): Int = litCells(fraction, GAUGE_SEGMENTS)
-
 /** Segments of HUD's full-ring gauge: one per 10 degrees. */
 internal const val RING_SEGMENTS = 36
-
-/** Lit segments of the HUD ring for [fraction] ([litCells] over [RING_SEGMENTS]). */
-internal fun ringSegments(fraction: Float): Int = litCells(fraction, RING_SEGMENTS)
 
 /** Where the gauge's box ends and where the percentage sits in it: under the arc of a half gauge, in the centre of a ring. */
 private class GaugeFrame(val height: Dp, val valueAlignment: Alignment, val valueBottomPadding: Dp)
@@ -116,42 +109,16 @@ private class GaugeFrame(val height: Dp, val valueAlignment: Alignment, val valu
 private val HalfFrame = GaugeFrame(height = 56.dp, valueAlignment = Alignment.BottomCenter, valueBottomPadding = 2.dp)
 private val RingFrame = GaugeFrame(height = 96.dp, valueAlignment = Alignment.Center, valueBottomPadding = 0.dp)
 
-/** [count] arc segments over [sweep] degrees from [startAngle], [GAUGE_GAP_DEGREES] apart, the first [lit] in [litColor]. */
-private fun DrawScope.drawSegmentedArc(
-    startAngle: Float,
-    sweep: Float,
-    count: Int,
-    lit: Int,
-    litColor: Color,
-    trackColor: Color,
-    topLeft: Offset,
-    size: Size,
-    strokeWidth: Float,
-) {
-    val step = sweep / count
-    for (index in 0 until count) {
-        drawArc(
-            color = if (index < lit) litColor else trackColor,
-            startAngle = startAngle + index * step + GAUGE_GAP_DEGREES / 2,
-            sweepAngle = step - GAUGE_GAP_DEGREES,
-            useCenter = false,
-            topLeft = topLeft,
-            size = size,
-            style = Stroke(width = strokeWidth, cap = kdStrokeCap),
-        )
-    }
-}
-
 /**
- * A half-ring usage gauge with the percentage, a level glyph, [label] and "used / total" under it.
+ * A usage gauge with the percentage, a level glyph, [label] and "used / total" under it.
  * Default: a smooth arc that eases to [fraction] over 800 ms. Retro: [GAUGE_SEGMENTS] segments with
- * [GAUGE_GAP_DEGREES] gaps, [gaugeSegments] of them lit in the level colour, the rest in the track
+ * [GAUGE_GAP_DEGREES] gaps, [litCells] of them lit in the level colour, the rest in the track
  * colour, with no easing.
- * HUD: a full ring of [RING_SEGMENTS] segments from 12 o'clock, clockwise, [ringSegments] of them lit,
+ * HUD: a full ring of [RING_SEGMENTS] segments from 12 o'clock, clockwise, [litCells] of them lit,
  * with the percentage in its centre and no easing.
  */
 @Composable
-fun HalfCircularUsageIndicator(
+fun UsageGauge(
     fraction: Float,
     label: String,
     usedText: String,
@@ -183,11 +150,26 @@ fun HalfCircularUsageIndicator(
                 val arcSize = Size(arcDiameter, arcDiameter)
                 val topLeft = Offset(pad, pad)
 
-                fun segments(startAngle: Float, sweep: Float, count: Int, lit: Int) = drawSegmentedArc(startAngle, sweep, count, lit, gaugeColor, KdSurfaceVariant, topLeft, arcSize, strokeWidth)
+                // [count] segments over [sweep] degrees from [startAngle], GAUGE_GAP_DEGREES apart, litCells of them lit.
+                fun segments(startAngle: Float, sweep: Float, count: Int) {
+                    val lit = litCells(clamped, count)
+                    val step = sweep / count
+                    for (index in 0 until count) {
+                        drawArc(
+                            color = if (index < lit) gaugeColor else KdSurfaceVariant,
+                            startAngle = startAngle + index * step + GAUGE_GAP_DEGREES / 2,
+                            sweepAngle = step - GAUGE_GAP_DEGREES,
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = Stroke(width = strokeWidth, cap = kdStrokeCap),
+                        )
+                    }
+                }
                 when (shape) {
-                    KdGaugeShape.SEGMENTED_RING -> segments(startAngle = -90f, sweep = 360f, count = RING_SEGMENTS, lit = ringSegments(clamped))
+                    KdGaugeShape.SEGMENTED_RING -> segments(startAngle = -90f, sweep = 360f, count = RING_SEGMENTS)
 
-                    KdGaugeShape.SEGMENTED_HALF -> segments(startAngle = 180f, sweep = 180f, count = GAUGE_SEGMENTS, lit = gaugeSegments(clamped))
+                    KdGaugeShape.SEGMENTED_HALF -> segments(startAngle = 180f, sweep = 180f, count = GAUGE_SEGMENTS)
 
                     KdGaugeShape.ARC -> {
                         drawArc(
